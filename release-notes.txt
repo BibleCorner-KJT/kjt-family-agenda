@@ -1,0 +1,1 @@
+The app is now also there for Windows, and its code is open for everyone to read.
