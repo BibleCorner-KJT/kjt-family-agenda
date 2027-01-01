@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'device.dart';
 import 'family.dart';
 import 'look.dart';
+import 'news.dart';
 import 'remind.dart';
 import 'screens/child.dart';
 import 'screens/home.dart';
@@ -50,6 +51,32 @@ Future<void> main() async {
   unawaited(Device.linuxUpdates(() => say(tr('A new version is ready. It opens the next time you start the app.'))));
 }
 
+/// Started by Android for a moment while the app is closed: reads what is new, tells it, and ends. Nothing is drawn.
+@pragma('vm:entry-point')
+Future<void> background() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    Vault.wrap = Device.wrap;
+    Vault.unwrap = Device.unwrap;
+    fam = Family(await getApplicationSupportDirectory());
+    await fam.load();
+    if (!fam.shared) return;
+    await useLanguage(fam.language);
+    final told = <Future<void>>[];
+    fam.onNews = () => told.add(Future(() async {
+          // The list of reminders first: an empty one also takes old messages away.
+          await planReminders();
+          await tellNews(open: false);
+        }));
+    await fam.sync(show: false);
+    await Future.wait(told);
+    await fam.saveNow();
+  } catch (_) {
+  } finally {
+    await Device.done();
+  }
+}
+
 class FamilyAgenda extends StatefulWidget {
   /// Only for tests of writing from right to left.
   final TextDirection? direction;
@@ -59,7 +86,7 @@ class FamilyAgenda extends StatefulWidget {
 }
 
 class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver {
-  Timer? timer, plan;
+  Timer? timer, plan, news;
   String _was = '', _lang = '';
 
   /// The child of this phone, or the lock, or the parents. When that changes, every open page closes.
@@ -77,9 +104,28 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
     }
     plan ??= Timer(const Duration(seconds: 2), () {
       plan = null;
+      unawaited(watch());
       unawaited(planReminders());
     });
   }
+
+  bool? _watched;
+
+  /// Android looks for news now and then while the app is closed, as long as the family shares and wants it.
+  Future<void> watch() async {
+    final on = fam.shared && fam.telling;
+    if (on != _watched) {
+      _watched = on;
+      await Device.watch(on);
+    }
+    // Once, Android asks the person whether this app may send messages.
+    if (!on || !Device.canRemind || fam.askedTell || fam.lent || fam.asking || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    fam.askedTell = true;
+    fam.changed();
+    await Device.mayRemind();
+  }
+
+  bool get _seen => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed || Platform.isWindows || Platform.isMacOS;
 
   /// The last moment that somebody touched the app or pressed a key.
   DateTime _touched = DateTime.now();
@@ -103,20 +149,33 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
     openSettings = (c) => open<void>(c, const Settings());
     HardwareKeyboard.instance.addHandler(_key);
     fam.addListener(follow);
+    fam.onNews = () => unawaited(tellNews(open: _seen));
+    Device.onLook(() async {
+      hangUp();
+      await fam.sync(show: false);
+    });
     follow();
     WidgetsBinding.instance.addObserver(this);
+    news = Timer.periodic(const Duration(seconds: 2), (_) => listen());
     timer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed || !Platform.isAndroid) fam.sync();
       idle();
       // A new day begins by itself.
       if (mounted) setState(() {});
     });
   }
 
+  /// Looks for news of the other phones: often while somebody uses the app, seldom when it only lies there, and never more than a slow website can bear.
+  void listen() {
+    if (!fam.shared || fam.busy || Platform.isAndroid && WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    final now = DateTime.now(), rest = now.difference(_touched).inMinutes, gap = (rest < 2 ? 5 : rest < 10 ? 15 : 40) * (1 + fam.fails.clamp(0, 5)), slow = fam.took.inMilliseconds * 2 ~/ 1000;
+    if (now.difference(fam.lastTry).inSeconds >= (slow > gap ? slow : gap)) fam.sync(show: false);
+  }
+
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_key);
     timer?.cancel();
+    news?.cancel();
     plan?.cancel();
     fam.removeListener(follow);
     WidgetsBinding.instance.removeObserver(this);
@@ -128,7 +187,10 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
     if (s == AppLifecycleState.resumed) {
       unawaited(back());
       unawaited(planReminders());
-      fam.sync();
+      _touched = DateTime.now();
+      if (_slept) hangUp();
+      _slept = false;
+      fam.sync(show: false);
       updater.look();
       setState(() {});
     } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
@@ -136,6 +198,7 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
       // On a device of several people nothing of the last one is there when it is opened again.
       if (fam.ready && fam.sharedDevice && !fam.asking && !_cover) setState(() => _cover = true);
       if (s == AppLifecycleState.hidden) return;
+      _slept = true;
       fam.saveNow();
       updater.putAway();
     }
@@ -151,6 +214,7 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
   }
 
   DateTime? _away;
+  bool _slept = false;
   bool _cover = false;
 
   /// After half a minute away a shared device asks who is there; after less the same person goes on where it was.

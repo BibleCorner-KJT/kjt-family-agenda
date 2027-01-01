@@ -59,7 +59,8 @@ extension DayOfFamily on Family {
 
   /// Homework, and things of the home that are due on this very day.
   List<(Item, Item)> workOn(DateTime d) => [for (final k in kids) for (final h in boxOf(k)!.of('homework')) if (h.s('due') == dayKey(d)) (k, h)];
-  List<Item> needsOn(DateTime d, {bool late = false}) => [for (final n in needs()) if (n.s('due') == dayKey(d) || late && n.s('due').isNotEmpty && n.s('due').compareTo(dayKey(d)) < 0) n];
+  /// [open]: also what has no day; it is to be done all the same.
+  List<Item> needsOn(DateTime d, {bool late = false, bool open = false}) => [for (final n in needs()) if (n.s('due') == dayKey(d) || open && n.s('due').isEmpty || late && n.s('due').isNotEmpty && n.s('due').compareTo(dayKey(d)) < 0) n];
 
   /// The shops with something on their list. A shop that was given a day waits for that day.
   List<(Item?, List<Item>)> shopsToVisit(DateTime d) => [

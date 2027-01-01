@@ -2,7 +2,7 @@
 name: Public check
 on: { push: { branches: [public-check] } }
 permissions: { contents: write }
-env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/8eed2611249c457f9e6fec3c7318d35f4182cfa3' }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/8972698897735fa207ac8ff237c4510c39a8572b' }
 jobs:
   public:
     runs-on: ubuntu-24.04

@@ -25,15 +25,26 @@ class PBlock {
   const PBlock(this.title, this.rows);
 }
 
+/// A list to tick off on every day of a week: one line for each thing, one box for each day it belongs to.
+class PTable {
+  final String title;
+  final List<(PRow, int days)> rows;
+  const PTable(this.title, this.rows);
+}
+
 class Sheet {
   final String title, sub;
   final bool cross;
+
+  /// A whole month as on a wall calendar.
+  final DateTime? month;
+  final List<PTable> tables;
 
   /// Over the whole width, then in two columns.
   final List<PBlock> wide, blocks;
   final int lines;
   final void Function(Canvas, double top)? extra;
-  const Sheet(this.title, this.sub, {this.cross = false, this.wide = const [], this.blocks = const [], this.lines = 0, this.extra});
+  const Sheet(this.title, this.sub, {this.cross = false, this.wide = const [], this.blocks = const [], this.tables = const [], this.month, this.lines = 0, this.extra});
 }
 
 /// The paper of this device: A4, or Letter where that is used.
@@ -44,7 +55,8 @@ double get _h => _letter ? 1056 : 1123;
 const _m = 60.0;
 bool get _rtl => const {'ar', 'ur', 'fa'}.contains(lang);
 
-TextPainter _text(String s, double size, FontWeight w, double width) => TextPainter(
+TextPainter _text(String s, double size, FontWeight w, double width, {int? most}) => TextPainter(
+    maxLines: most, ellipsis: most == null ? null : '…',
     text: TextSpan(text: s, style: TextStyle(fontFamily: 'Nunito', fontFamilyFallback: const ['NotoSans', 'NotoArabic'], fontSize: size, fontWeight: w, color: Colors.black, height: 1.25)),
     textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr)
   ..layout(maxWidth: width);
@@ -161,14 +173,97 @@ Laid layOut(Sheet s, double k) {
   }
 
   var y = flow(s.wide, const [_m], w - 2 * _m, top).first;
+  // The week to tick off.
+  for (final t in s.tables) {
+    final name = (w - 2 * _m) * .46, col = (w - 2 * _m - name) / 7;
+    double top0(String title0, double y) {
+      final h0 = title(title0, _m, y, w - 2 * _m, true);
+      for (var d = 0; d < 7; d++) {
+        final n = _text(weekday(d + 1), 13.5 * k, FontWeight.w800, col);
+        put(n, _m + name + d * col + (col - n.width) / 2, y + h0);
+      }
+      return h0 + 24 * k;
+    }
+
+    double high(PRow r) {
+      final t = _text(r.text, 16.5 * k, FontWeight.w600, name - 12);
+      return (t.height > 22 * k ? t.height : 22 * k) + 11 * k;
+    }
+
+    if (t.rows.isEmpty) continue;
+    if (y + 60 * k + high(t.rows.first.$1) > end) {
+      page++;
+      y = 60;
+    }
+    y += top0(t.title, y);
+    for (final (r, days) in t.rows) {
+      final rh = high(r);
+      if (y + rh > end) {
+        page++;
+        y = 60;
+        y += top0(tr('{0}, continued', [t.title]), y);
+      }
+      put(_text(r.text, 16.5 * k, FontWeight.w600, name - 12), _m, y + 4 * k);
+      for (var d = 0; d < 7; d++) {
+        if (days >> d & 1 == 1) rect(_m + name + d * col + (col - 20 * k) / 2, y + 4 * k, 20 * k, 20 * k);
+      }
+      rect(_m, y + rh - 2 * k, w - 2 * _m, .8, line: true);
+      l.rows.add((page, y, y + rh, r));
+      y += rh;
+    }
+    y += gapY;
+  }
+  // The month. What does not fit in its square stands in full on the next page.
+  final rest = <PBlock>[];
+  if (s.month case final m?) {
+    final first = DateTime(m.year, m.month), from = plus(first, 1 - first.weekday), weeks = (daysBetween(from, DateTime(m.year, m.month + 1)) + 6) ~/ 7;
+    final full = w - 2 * 36, cw0 = full / 7, size = 12.5 * (k < .86 ? .86 : k);
+    for (var d = 0; d < 7; d++) {
+      final n = _text(weekday(d + 1), 14, FontWeight.w800, cw0);
+      put(n, 36 + d * cw0 + (cw0 - n.width) / 2, y);
+    }
+    y += 24;
+    final ch = (end - y) / weeks;
+    for (var i = 0; i < weeks * 7; i++) {
+      final d = plus(from, i), x = 36 + (i % 7) * cw0, top0 = y + (i ~/ 7) * ch;
+      final edge = Rect.fromLTWH(rtl ? w - x - cw0 : x, top0, cw0, ch), p0 = page;
+      l._draw.add((p0, (c) => c.drawRect(edge, Paint()..color = Colors.black..style = PaintingStyle.stroke..strokeWidth = 1)));
+      if (d.month != m.month) continue;
+      final n = _text('${d.day}', 17, FontWeight.w800, cw0);
+      put(n, x + 6, top0 + 3);
+      final c = fam.christian ? fam.church(d) : null;
+      if (c != null && c.fasting) {
+        final f = _text(tr('Fast'), 10.5, FontWeight.w700, cw0 - n.width - 18, most: 1);
+        put(f, x + cw0 - f.width - 6, top0 + 8);
+      }
+      final lines = [if (c != null && c.great && c.name.isNotEmpty) c.name, ...monthLines(d)];
+      var at = top0 + 27;
+      for (final (j, t) in lines.indexed) {
+        final p = _text(t, size, j == 0 && c != null && c.great ? FontWeight.w800 : FontWeight.w600, cw0 - 9, most: 3), cut = p.didExceedMaxLines;
+        if (at + p.height > top0 + ch - (j < lines.length - 1 ? 16 : 2) || cut) {
+          put(_text('+ ${lines.length - j}', size, FontWeight.w800, cw0), x + 5, at > top0 + ch - 18 ? top0 + ch - 18 : at);
+          rest.add(PBlock(longDay(d), [for (final t in lines) PRow(t)]));
+          break;
+        }
+        put(p, x + 5, at);
+        at += p.height + 2;
+      }
+    }
+    y = end;
+    if (rest.isNotEmpty) {
+      page++;
+      y = 60;
+    }
+  }
   const gap = 40.0;
   final cw = (w - 2 * _m - gap) / 2;
-  if (s.blocks.isNotEmpty) {
+  final blocks = [...rest, ...s.blocks];
+  if (blocks.isNotEmpty) {
     if (y > end) {
       page++;
       y = 60;
     }
-    final c = flow(s.blocks, [_m, _m + cw + gap], cw, y);
+    final c = flow(blocks, [_m, _m + cw + gap], cw, y);
     y = c[0] > c[1] ? c[0] : c[1];
   }
   if (s.extra case final e?) l._draw.add((page, (c) => e(c, y)));
@@ -195,7 +290,7 @@ final _fits = Expando<Laid>();
 
 /// The biggest letters with which it fits on one page; small ones are not readable on the fridge, so then more pages.
 Laid fitted(Sheet s) => _fits[s] ??= () {
-      final n = [...s.wide, ...s.blocks].fold(0, (n, b) => n + b.rows.length);
+      final n = [...s.wide, ...s.blocks].fold(s.tables.fold(0, (int n, t) => n + t.rows.length), (int n, b) => n + b.rows.length);
       for (var k = n > 130 ? 0 : 1.12; k >= .7; k -= .06) {
         final l = layOut(s, k.toDouble());
         if (l.pages == 1) return l;
@@ -354,12 +449,60 @@ Sheet weekSheet(DateTime from) {
   ]);
 }
 
+/// What stands in the square of a day.
+List<String> monthLines(DateTime d) => [
+      for (final e in fam.eventsOn(d)) [if (e.s('time').isNotEmpty) e.s('time'), label(e)].join(' '),
+      for (final p in fam.people)
+        for (final (f, say) in [('bday', 'Birthday of {0}'), if (fam.christian) ('nday', 'Name day of {0}')])
+          if (nextDate(p.s(f), d) == d) tr(say, [p.s('name')]),
+      for (final (s, _) in fam.shopsOn(d)) label(s!),
+      for (final (k, h) in fam.workOn(d)) if (!h.b('done')) '${k.s('name')}: ${h.s('title')}',
+      for (final n in fam.needsOn(d)) label(n),
+    ];
+
+Sheet monthSheet(DateTime d) => Sheet(monthName(d), '', cross: fam.christian, month: DateTime(d.year, d.month));
+
+/// Every shop with its own list, and room to write.
+Sheet shopSheet(DateTime d) => Sheet(tr('Shopping list'), longDay(d), lines: 8, blocks: [
+      for (final s in [...fam.shops, null])
+        if (fam.left(d, shop: s?.id ?? '') case final l when l.isNotEmpty)
+          PBlock(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), [for (final i in l) PRow(_about(label(i), [i.s('qty'), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true)]),
+    ]);
+
+Sheet homeSheet(DateTime d) => Sheet(tr('To fix or do at home'), longDay(d), lines: 10, wide: [
+      if (fam.needs() case final l when l.isNotEmpty) PBlock('', [for (final n in l) _needRow(n)]),
+    ]);
+
+/// Homework that is open, by day, and room for what is still to come.
+Sheet workSheet(List<Item> kids, DateTime d) => Sheet(tr('Homework'), kids.length == 1 ? '${kids.first.s('name')}, ${longDay(d)}' : longDay(d), lines: 10, wide: [
+      for (final k in kids)
+        if (([for (final h in fam.boxOf(k)!.of('homework')) if (!h.b('done')) h]..sort((a, b) => a.s('due').compareTo(b.s('due')))) case final l when l.isNotEmpty)
+          PBlock(kids.length == 1 ? '' : k.s('name'), [
+            for (final h in l) PRow(_about(h.s('title'), [if (h.b('pack')) tr('goes into the bag'), if (h.s('due').isNotEmpty && h.s('due').compareTo(dayKey(d)) < 0) tr('late')]), lead: readDay(h.s('due')) == null ? '' : shortDay(readDay(h.s('due'))!), box: readDay(h.s('due')) == null),
+          ]),
+    ]);
+
+/// A week to tick off. Without dates, so the same paper can be copied every week.
+Sheet tickSheet(List<Item> kids, String title, List<(String, String)> groups) => Sheet(kids.length == 1 ? kids.first.s('name') : title, [if (kids.length == 1) title, '${tr('Week')}: ____________________'].join('   '), cross: fam.christian, tables: [
+      for (final k in kids)
+        for (final (g, name) in groups)
+          if (([for (final t in fam.boxOf(k)!.of('task')) if (t.s('group') == g && t.n('days', 127) & 127 > 0) t]..sort((a, b) => (a.f['title']?.$2 ?? '').compareTo(b.f['title']?.$2 ?? ''))) case final l when l.isNotEmpty)
+            PTable(kids.length == 1 ? name : '${k.s('name')}: $name', [for (final t in l) (PRow(label(t)), t.n('days', 127) & 127)]),
+    ], blocks: [
+      if (groups.any((g) => g.$1 == 'chore'))
+        for (final k in kids)
+          if ([for (final x in fam.boxOf(k)!.of('deed')) if (!x.b('done')) PRow(label(x), box: true)] case final l when l.isNotEmpty) PBlock(kids.length == 1 ? tr('Kind deeds') : '${k.s('name')}: ${tr('Kind deeds')}', l),
+    ]);
+
 class PaperPage extends StatefulWidget {
   final bool week;
 
+  /// The page that is open first, and the child it is for.
+  final String what, kid;
+
   /// The day that is open in the agenda.
   final DateTime? day;
-  const PaperPage({super.key, this.week = false, this.day});
+  const PaperPage({super.key, this.week = false, this.day, this.what = '', this.kid = ''});
   @override
   State<PaperPage> createState() => _PaperPageState();
 }
@@ -367,17 +510,36 @@ class PaperPage extends StatefulWidget {
 class _PaperPageState extends State<PaperPage> with Live {
   late final DateTime day = widget.day ?? dayOf(clock());
   bool get _other => day.isAfter(plus(dayOf(clock()), 1));
-  late String what = widget.week ? 'week' : _other ? 'day' : day == dayOf(clock()) ? 'today' : 'tomorrow';
+  late String what = widget.what.isNotEmpty ? widget.what : widget.week ? 'week' : _other ? 'day' : day == dayOf(clock()) ? 'today' : 'tomorrow', who = widget.kid;
   bool busy = false;
 
   @override
   Widget build(BuildContext context) {
     // A shop or a child that changes meanwhile changes the page too.
-    final now = dayOf(clock()), kid = fam.person(what), s = kid != null && !kid.gone ? kidSheet(kid, day.isBefore(now) ? now : day) : switch (what) { 'day' => daySheet(day), 'tomorrow' => daySheet(plus(now, 1)), 'week' => weekSheet(now), _ => daySheet(now) };
-    return Page1(tr('Print'), bottom: Big.green(busy ? tr('One moment …') : tr('Print'), busy ? null : () => printSheet(s, 'family-${kid == null ? what : 'child'}', (b) => mounted ? setState(() => busy = b) : null), icon: Icons.print_outlined, height: 62), [
-      Pick([('today', tr('Today')), ('tomorrow', tr('Tomorrow')), if (_other) ('day', shortDay(day)), ('week', tr('The week')), for (final k in fam.kids) (k.id, k.s('name'))], (w) => w == what, (w) => setState(() => what = w)),
+    final now = dayOf(clock()), kids = fam.kids.toList(), forKids = const {'child', 'work', 'chore', 'routine'}.contains(what), one = kids.where((k) => k.id == who).firstOrNull ?? (what == 'child' ? kids.firstOrNull : null), of = one == null ? kids : [one];
+    final s = switch (what) {
+      'day' => daySheet(day), 'tomorrow' => daySheet(plus(now, 1)), 'week' => weekSheet(widget.week && day.isAfter(now) ? day : now), 'month' => monthSheet(day),
+      'shop' => shopSheet(now), 'home' => homeSheet(now),
+      'child' when one != null => kidSheet(one, day.isBefore(now) ? now : day), 'work' when kids.isNotEmpty => workSheet(of, now),
+      'chore' when kids.isNotEmpty => tickSheet(of, tr('Chores'), [('chore', tr('Chores'))]),
+      'routine' when kids.isNotEmpty => tickSheet(of, tr('Morning and evening'), [('morning', tr('Morning')), ('bag', tr('School bag')), ('evening', tr('Evening'))]),
+      _ => daySheet(now),
+    };
+    return Page1(tr('Print'), bottom: Big.green(busy ? tr('One moment …') : tr('Print'), busy ? null : () => printSheet(s, 'family-$what', (b) => mounted ? setState(() => busy = b) : null), icon: Icons.print_outlined, height: 62), [
+      Head(tr('Agenda')),
+      Pick([('today', tr('Today')), ('tomorrow', tr('Tomorrow')), if (_other) ('day', shortDay(day)), ('week', tr('Week')), ('month', tr('Month'))], (w) => w == what, (w) => setState(() => what = w)),
+      Head(tr('Home')),
+      Pick([('shop', tr('Shopping list')), ('home', tr('To fix or do'))], (w) => w == what, (w) => setState(() => what = w)),
+      if (kids.isNotEmpty) ...[
+        Head(tr('Kids')),
+        Pick([('child', tr('The whole day')), ('work', tr('Homework')), ('chore', tr('Chores')), ('routine', tr('Morning and evening'))], (w) => w == what, (w) => setState(() => what = w)),
+        if (forKids && kids.length > 1) ...[
+          const SizedBox(height: 12),
+          Pick([if (what != 'child') ('', tr('All children')), for (final k in kids) (k.id, k.s('name'))], (w) => w == (one?.id ?? ''), (w) => setState(() => who = w)),
+        ],
+      ],
       const SizedBox(height: 14),
-      Rows([Line(tr('With addresses and notes'), sub: tr('Everyone who passes the fridge can read them'), end: Switch(value: fam.paperAll, activeTrackColor: brand, onChanged: (v) {
+      if (const {'today', 'tomorrow', 'day', 'week', 'child'}.contains(what)) Rows([Line(tr('With addresses and notes'), sub: tr('Everyone who passes the fridge can read them'), end: Switch(value: fam.paperAll, activeTrackColor: brand, onChanged: (v) {
         fam.paperAll = v;
         fam.changed();
       }), tap: () {

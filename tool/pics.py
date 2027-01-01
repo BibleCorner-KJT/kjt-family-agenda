@@ -204,6 +204,150 @@ DRAWN.update({
 })
 MAP.update({'Chocolate cake': 'choc-cake', 'Cheesecake': 'cheesecake', 'Birthday cake': 'birthday-cake', 'Carrot cake': 'carrot-cake', 'Cupcakes': 'cupcake', 'Doughnuts': 'doughnut', 'Croissants': 'croissant', 'Pie': 'pie', 'Baklava': 'baklava', 'Candy': 'candy', 'Cakes and sweets': 'shortcake', 'Spices and sauces': 'spices', 'Snacks': 'popcorn', 'Oats': 'bowl-with-spoon', 'Black pepper': 'spices', 'Ketchup': 'ketchup', 'Mayonnaise': 'mayo', 'Mustard': 'mustard', 'Stock': 'pot-of-food', 'Pickles': 'pickles', 'Crisps': 'crisps', 'Popcorn': 'popcorn', 'Crackers': 'cracker', 'Raisins': 'raisins', 'Kitchen things': 'roll-of-paper', 'Baking paper': 'baking-paper', 'Cling film': 'foil', 'Freezer bags': 'freezer-bag', 'Food containers': 'bento-box', 'Napkins': 'napkin', 'Clothes': 't-shirt', 'Socks': 'socks', 'Underwear': 'briefs', 'T-shirts': 't-shirt', 'Trousers': 'jeans', 'Pyjamas': 'pyjamas', 'Coat': 'coat', 'Hat': 'billed-cap', 'Scarf': 'scarf', 'Matches': 'matches', 'Tools and garden': 'toolbox', 'Screws': 'screw', 'Nails': 'nail', 'Hammer': 'hammer', 'Screwdriver': 'screwdriver', 'Garden soil': 'potted-plant', 'Seeds': 'seedling', 'Pets': 'paw-prints', 'Cat food': 'cat-face', 'Dog food': 'dog-face', 'Cat litter': 'cat-face', 'Pet treats': 'bone', 'Pita': 'flatbread', 'Wholemeal bread': 'bread', 'Burger buns': 'hamburger', 'Groceries': 'shopping-cart', 'Clothes shop': 'jeans', 'Pet shop': 'paw-prints', 'Another shop': 'shopping-bags', 'Money and offices': 'bank', 'Health': 'stethoscope', 'School and lessons': 'school', 'Family and friends': 'house-with-garden', 'Free time': 'deciduous-tree', 'Post office': 'post-office', 'Town hall': 'classical-building', 'Hospital': 'hospital', 'Optician': 'glasses', 'Our church': 'church', 'Monastery': 'church', 'Nursery': 'teddy-bear', 'Grandparents': 'house-with-garden', 'Godparents': 'house-with-garden', 'Cousins': 'house', 'Friends': 'hugging-face', 'Park': 'deciduous-tree', 'Library': 'books', 'Playground': 'playground-slide', 'Restaurant': 'fork-and-knife-with-plate', 'Change a light bulb': 'light-bulb', 'Clean the windows': 'window', 'Clean the fridge': 'broom', 'Cut the grass': 'seedling', 'Share your toys': 'teddy-bear', 'Call grandma': 'telephone-receiver', 'Help without being asked': 'raised-hand', 'Say sorry': 'handshake', 'Comfort someone': 'hugging-face', 'Visit someone who is ill': 'bouquet', 'Give something away': 'wrapped-gift', 'Pray for someone': 'folded-hands', 'Light a candle for someone': 'candle', 'Well done': 'thumbs-up', 'Bravo': 'clapping-hands', 'Excellent work': 'glowing-star', 'Gift': 'wrapped-gift', 'Flowers': 'bouquet', 'Umbrella': 'umbrella', 'Key': 'key', 'Clock': 'alarm-clock', 'Camera': 'camera', 'Computer': 'laptop', 'Television': 'television', 'Bicycle': 'bicycle', 'Bus': 'bus', 'Train': 'train', 'Boat': 'sailboat', 'Aeroplane': 'airplane', 'Suitcase': 'luggage', 'Tent': 'tent', 'Bucket': 'bucket', 'Plug': 'electric-plug', 'Chair': 'chair', 'Sofa': 'couch-and-lamp', 'Mirror': 'mirror', 'Letter': 'envelope', 'Parcel': 'package', 'Tree': 'deciduous-tree', 'Sun': 'sun', 'Snow': 'snowflake', 'Pan': 'cooking', 'Bowl': 'bowl-with-spoon', 'Salad': 'green-salad', 'Soup': 'steaming-bowl', 'Sandwich': 'sandwich', 'Burger': 'hamburger', 'Jar': 'jar', 'Rabbit': 'rabbit-face', 'Bird': 'bird', 'Horse': 'horse-face', 'Guitar': 'guitar', 'Piano': 'musical-keyboard', 'Drum': 'drum', 'Basketball': 'basketball', 'Tennis': 'tennis', 'Glasses': 'glasses', 'Ring': 'ring', 'Handbag': 'handbag', 'Ladder': 'ladder', 'Puzzle': 'puzzle-piece', 'Balloon': 'balloon', 'Muffins': 'cupcake', 'Brownies': 'choc-cake', 'Tart': 'pie', 'Apple pie': 'pie', 'Waffles': 'waffle', 'Pancakes': 'pancakes', 'Dark chocolate': 'chocolate-bar', 'Lollipops': 'lollipop', 'Pudding': 'custard', 'Ice lollies': 'shaved-ice', 'Cake candles': 'birthday-cake', 'Belt': 'briefs', 'Dress': 'dress', 'Skirt': 'dress', 'Shirt': 'necktie', 'Swimsuit': 'one-piece-swimsuit', 'Winter gloves': 'gloves', 'Jumper': 't-shirt', 'School uniform': 'necktie', 'Tape measure': 'straight-ruler', 'Spanner': 'wrench', 'Rope': 'knot', 'Plants': 'potted-plant', 'Flower pots': 'potted-plant', 'Straws': 'cup-with-straw', 'Paper cups': 'cup-with-straw', 'Cashews': 'peanuts', 'Almonds': 'peanuts', 'Walnuts': 'peanuts', 'Pistachios': 'peanuts'})
 
+# Ham and cold cuts, smoked fish, and nuts that can be told apart.
+def folds(c, d, f): return ''.join(f'<path d="M{x} {y}c-4-18 8-28 22-26 8-12 30-10 32 4 14 0 20 14 10 24-12 14-58 16-64-2Z" fill="{c}"/><path d="M{x+6} {y+8}c14 10 44 8 56-4" stroke="{f}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M{x+16} {y-8}c6-10 16-10 20-2M{x+40} {y-12}c6-6 14-4 16 4" stroke="{d}" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((48, 44), (12, 64), (44, 88)))
+def disc(c, d, marks): return f'<circle cx="74" cy="76" r="44" fill="{d}"/><circle cx="58" cy="58" r="46" fill="{d}"/><circle cx="58" cy="58" r="41" fill="{c}"/>{marks}'
+def dots(l, r, c): return ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>' for x, y in l)
+SPOT = ((42, 38), (66, 34), (84, 52), (54, 56), (34, 62), (74, 72), (50, 80))
+DRAWN.update({
+    'prosciutto': folds('#C4493C', '#8E2A22', FAT), 'smoked-salmon': folds('#F08A52', '#FBD0AE', '#F7B184') + '<path d="M96 104l14 8M98 110l10-4" stroke="#4FA04C" stroke-width="4" stroke-linecap="round"/>',
+    'ham': f'<path d="M14 66C10 36 38 18 68 20c30 2 48 22 46 48-2 26-26 42-54 40-26-2-43-18-46-42Z" fill="{FAT}"/><path d="M24 66c-3-22 18-36 43-35 24 1 38 17 37 37-2 20-22 32-44 30-20-1-34-13-36-32Z" fill="#E58A86"/><circle cx="58" cy="62" r="13" fill="{FAT}"/><circle cx="58" cy="62" r="7" fill="{BONE}"/><path d="M78 50c8 4 12 10 12 18" stroke="#F4B4AE" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    'salami': disc('#A8352B', '#6E2018', dots(SPOT, 5, FAT) + dots(((48, 46), (62, 68), (76, 42), (38, 50), (64, 46), (60, 88)), 3, FAT)),
+    'mortadella': disc('#F0A9A4', '#D98782', dots(SPOT, 7, '#FDF1E4') + dots(((62, 46), (44, 70), (78, 62)), 4, '#7DA84A')),
+    'pepperoni': ''.join(f'<circle cx="{x}" cy="{y}" r="21" fill="#8E2A1E"/><circle cx="{x}" cy="{y}" r="17" fill="#D0452E"/>' + dots(((x-6, y-5), (x+6, y-4), (x+1, y+7)), 3, '#F2A07A') for x, y in ((36, 38), (82, 34), (58, 66), (100, 72), (28, 88), (76, 100))),
+    'turkey-slices': ''.join(f'<path d="M{x} {y}c2-18 26-28 48-22 18 4 24 18 12 28-16 12-60 16-60-6Z" fill="#D9A878"/><path d="M{x+6} {y-1}c2-13 22-20 40-16 14 4 18 13 10 20-13 9-49 12-50-4Z" fill="#F6E3CC"/>' for x, y in ((40, 44), (14, 72), (46, 98))),
+    'pastrami': ''.join(f'<path d="M{x} {y}c2-18 26-28 48-22 18 4 24 18 12 28-16 12-60 16-60-6Z" fill="#3A241C"/><path d="M{x+6} {y-1}c2-13 22-20 40-16 14 4 18 13 10 20-13 9-49 12-50-4Z" fill="#B4493E"/><path d="M{x+18} {y-3}c8-5 16-6 24-4" stroke="{FAT}" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((40, 44), (14, 72), (46, 98))),
+    'bresaola': ''.join(f'<ellipse cx="{x}" cy="{y}" rx="32" ry="24" fill="#5A1820"/><ellipse cx="{x}" cy="{y}" rx="27" ry="19" fill="#8C2630"/><path d="M{x-14} {y-4}c8-5 18-5 26 2M{x-8} {y+8}h14" stroke="#B8505A" stroke-width="3.500" fill="none" stroke-linecap="round"/>' for x, y in ((46, 36), (84, 62), (46, 90))),
+    'chorizo': '<path d="M22 36C34 84 66 106 108 96" stroke="#8E2A1E" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M22 36C34 84 66 106 108 96" stroke="#C0402A" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M14 20l8 10M116 92l8-6" stroke="#C99A5A" stroke-width="6" stroke-linecap="round"/>' + dots(((28, 52), (40, 72), (56, 86), (76, 94), (94, 94), (34, 62)), 4, '#F2A07A'),
+    'almonds': ''.join(at(x, y, r, '<path d="M0-34C20-18 24 10 12 26 6 34-6 34-12 26-24 10-20-18 0-34Z" fill="#B9743A"/><path d="M0-24V24M-9-10C-12 2-11 12-7 20M9-10c3 12 2 22-2 30" stroke="#8C5226" stroke-width="3.500" fill="none" stroke-linecap="round"/>') for x, y, r in ((40, 44, -22), (88, 46, 24), (64, 88, 86))),
+    'pistachios': ''.join(at(x, y, r, '<path d="M-6-30C-26-18-26 18-6 30 2 20 2-20-6-30Z" fill="#E8D3A8"/><path d="M8-30C28-18 28 18 8 30 0 20 0-20 8-30Z" fill="#DCC08C"/><path d="M1-26C10-14 10 14 1 26-8 14-8-14 1-26Z" fill="#8FB84A"/><path d="M2-14c3 8 3 18 0 26" stroke="#6E8F30" stroke-width="3" fill="none" stroke-linecap="round"/>') for x, y, r in ((38, 42, -20), (90, 46, 20), (62, 90, 78))),
+    'cashews': ''.join(at(x, y, r, '<path d="M-24 10C-30-16-10-32 10-28 28-24 34-6 24 2 14 8 10-4 0-4-10-4-4 14-10 20c-6 4-12-2-14-10Z" fill="#EBCB94"/><path d="M-16 4C-18-10-6-20 8-18" stroke="#FBEBCB" stroke-width="5" fill="none" stroke-linecap="round"/>') for x, y, r in ((42, 42, 0), (88, 58, 70), (50, 98, 190))),
+    'walnuts': ''.join(at(x, y, r, '<ellipse rx="30" ry="34" fill="#A8703A"/><path d="M0-34V34" stroke="#7A4A22" stroke-width="5"/><path d="M-8-26c-12 6-8 14-14 20M-8-4c-8 4-6 12-14 16M-6 16c-4 4-4 8-8 10M8-26c12 6 8 14 14 20M8-4c8 4 6 12 14 16M6 16c4 4 4 8 8 10" stroke="#7A4A22" stroke-width="4" fill="none" stroke-linecap="round"/>') for x, y, r in ((40, 50, -12), (86, 78, 20))),
+    'brazil-nuts': ''.join(at(x, y, r, '<path d="M-36 8C-28-18 20-26 38-6 30 18-22 26-36 8Z" fill="#7A4E2E"/><path d="M-30 4C-16-10 18-14 32-5 20 6-14 12-30 4Z" fill="#F3E3C4"/><path d="M-18 2c12-5 26-6 38-5" stroke="#D9C298" stroke-width="3.500" fill="none" stroke-linecap="round"/>') for x, y, r in ((50, 36, -12), (78, 66, 18), (46, 96, -8))),
+    'hazelnuts': ''.join(f'<path d="M{x-24} {y}c0 18 10 30 24 32 14-2 24-14 24-32Z" fill="#B46A32"/><path d="M{x-25} {y}c2-16 14-22 25-28 11 6 23 12 25 28-14 6-36 6-50 0Z" fill="#E3C08A"/><path d="M{x-13} {y+10}c2 6 5 10 8 12" stroke="#DB9A5C" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((36, 42), (90, 46), (62, 88))),
+    'pecans': ''.join(at(x, y, r, '<ellipse rx="19" ry="33" fill="#8C4A22"/><path d="M0-30V30" stroke="#5E2C12" stroke-width="5"/><path d="M-9-20c-4 8-1 12-5 18s0 12-2 18M9-20c4 8 1 12 5 18s0 12 2 18" stroke="#C07A40" stroke-width="4" fill="none" stroke-linecap="round"/>') for x, y, r in ((36, 46, -16), (88, 44, 16), (62, 88, 84))),
+    'macadamias': ''.join(f'<circle cx="{x}" cy="{y}" r="25" fill="#8C5A34"/><circle cx="{x}" cy="{y}" r="17" fill="#F7EBCF"/><path d="M{x-8} {y-6}c4-5 10-5 14-2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((38, 42), (90, 48), (60, 94))),
+    'pine-nuts': ''.join(at(x, y, r, '<path d="M0-22C9-10 10 10 0 20-10 10-9-10 0-22Z" fill="#F4E2B4" stroke="#D3B878" stroke-width="3"/>') for x, y, r in ((30, 36, -30), (62, 28, 12), (96, 40, 40), (44, 66, 50), (80, 70, -20), (30, 98, 10), (64, 100, -40), (100, 100, 24))),
+    'dried-apricots': ''.join(f'<ellipse cx="{x}" cy="{y}" rx="27" ry="21" fill="#D9772A"/><ellipse cx="{x}" cy="{y-2}" rx="21" ry="15" fill="#F0993E"/><path d="M{x-12} {y-2}c8 5 16 5 24 0" stroke="#C0641E" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((40, 40), (88, 54), (48, 88))),
+})
+MAP.update({
+    'Ham and cold cuts': 'ham', 'Nuts and dried fruit': 'almonds', 'Prosciutto': 'prosciutto', 'Ham': 'ham', 'Salami': 'salami', 'Mortadella': 'mortadella', 'Turkey slices': 'turkey-slices', 'Pastrami': 'pastrami', 'Pepperoni': 'pepperoni', 'Chorizo': 'chorizo', 'Bresaola': 'bresaola', 'Bacon': 'bacon',
+    'Pancetta': 'bacon', 'Speck': 'prosciutto', 'Serrano ham': 'prosciutto', 'Coppa': 'salami', 'Smoked turkey': 'turkey-slices', 'Roast beef slices': 'pastrami', 'Corned beef': 'pastrami', 'Basturma': 'bresaola', 'Sujuk': 'chorizo', 'Hot dogs': 'sausages', 'Pâté': 'hummus',
+    'Smoked salmon': 'smoked-salmon', 'Tuna steak': 'steak', 'Fresh sardines': 'market-fish', 'Herring': 'market-fish', 'Smoked trout': 'smoked-salmon', 'Smoked mackerel': 'market-fish', 'Tinned salmon': 'tuna', 'Crab sticks': 'shrimp', 'Fish roe': 'hummus',
+    'Almonds': 'almonds', 'Pistachios': 'pistachios', 'Cashews': 'cashews', 'Walnuts': 'walnuts', 'Brazil nuts': 'brazil-nuts', 'Hazelnuts': 'hazelnuts', 'Peanuts': 'peanuts', 'Pecans': 'pecans', 'Macadamia nuts': 'macadamias', 'Pine nuts': 'pine-nuts', 'Dried apricots': 'dried-apricots',
+    'Chestnuts': 'chestnut', 'Sunflower seeds': 'seeds', 'Pumpkin seeds': 'seeds', 'Sesame seeds': 'seeds', 'Chia seeds': 'seeds', 'Dried figs': 'dates', 'Prunes': 'dates', 'Dried cranberries': 'cherries',
+})
+# A bowl of several kinds.
+DRAWN['mixed-nuts'] = '<path d="M10 62h108c0 34-24 52-54 52S10 96 10 62Z" fill="#8C5A34"/><ellipse cx="64" cy="62" rx="54" ry="19" fill="#5E3A1E"/>' + at(34, 58, 70, '<path d="M0-20C12-10 14 6 7 16 3 20-3 20-7 16-14 6-12-10 0-20Z" fill="#C4803F"/>') + at(64, 54, 0, '<circle r="14" fill="#F0DDB0"/>') + at(92, 60, -60, '<path d="M0-20C12-10 14 6 7 16 3 20-3 20-7 16-14 6-12-10 0-20Z" fill="#B9743A"/>') + at(50, 68, 20, '<path d="M1-16C8-8 8 8 1 16-6 8-6-8 1-16Z" fill="#9CC456"/>') + at(78, 70, -30, '<path d="M1-16C8-8 8 8 1 16-6 8-6-8 1-16Z" fill="#9CC456"/>')
+MAP['Nuts'] = 'mixed-nuts'
+
+# The kitchens of Lebanon and its neighbours, Italy, Spain and South America, and some more fruit.
+DRAWN.update({
+    'okra': ''.join(at(x, y, r, '<path d="M-9-26C-14 0-8 24 0 38 8 24 14 0 9-26Z" fill="#6FA83E"/><path d="M-3-24C-5 0-3 18 0 32M4-24c2 20 0 34-3 46" stroke="#4A7F28" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-12-26h24l-5-9H-7Z" fill="#8CBF5A"/><path d="M0-35v-9" stroke="#8CBF5A" stroke-width="6" stroke-linecap="round"/>') for x, y, r in ((36, 62, 18), (66, 58, -6), (96, 66, -26))),
+    'molokhia': herb('#5E9A4A', ''.join(at(x, y, r, '<path d="M0 24C-14 12-13-14 0-32 13-14 14 12 0 24Z" fill="#2F8A3E"/><path d="M0 20V-22M0 8l7-7M0 8l-7-7M0-5l6-7M0-5l-6-7" stroke="#8CBF5A" stroke-width="2.600" stroke-linecap="round"/>') for x, y, r in ((64, 34, 0), (32, 46, -34), (96, 46, 34), (28, 84, -62), (100, 80, 62)))),
+    'kafta': ''.join(f'<path d="M{x-16} {y+16}L{x+72} {y-44}" stroke="#D9B87C" stroke-width="5" stroke-linecap="round"/><path d="M{x} {y+6}l52-36" stroke="#6E3A22" stroke-width="22" stroke-linecap="round"/><path d="M{x+2} {y+2}l48-33" stroke="#9A5632" stroke-width="12" stroke-linecap="round"/><path d="M{x+12} {y-2}l4 7M{x+26} {y-12}l4 7M{x+40} {y-22}l4 7" stroke="#4A2414" stroke-width="4" stroke-linecap="round"/>' for x, y in ((28, 56), (34, 86), (44, 114))),
+    'kibbeh': ''.join(at(x, y, r, '<path d="M-42 0C-24-26 24-26 42 0 24 26-24 26-42 0Z" fill="#8A4E26"/><path d="M-32-4C-16-18 16-18 30-5" stroke="#C07A40" stroke-width="6" fill="none" stroke-linecap="round"/>') + dots(((x-10, y+6), (x+8, y+8), (x+20, y+2)), 2.5, '#5E3014') for x, y, r in ((62, 32, -10), (60, 68, 8), (66, 102, -6))),
+    'dragon-fruit': '<path d="M62 14C96 18 112 48 104 80 98 104 78 118 58 116 30 112 14 88 18 60 22 32 40 12 62 14Z" fill="#E0357F"/><path d="M58 30c-20 4-30 20-30 38s12 36 32 36 34-16 34-38-14-40-36-36Z" fill="#FDFBFA"/>' + dots(((48, 48), (62, 44), (74, 54), (40, 64), (56, 62), (70, 70), (82, 70), (46, 80), (60, 82), (74, 88), (56, 94)), 2.6, '#2B2B33') + '<path d="M70 18c6-8 14-10 22-10-2 10-6 16-12 20ZM104 52c8-2 14 0 18 4-6 6-12 8-18 8ZM20 50C12 46 8 40 6 34c10 0 16 4 20 8ZM98 92c8 2 12 8 14 14-10 0-16-4-20-8Z" fill="#7DB84A"/>',
+    'custard-apple': '<path d="M64 22C100 22 116 52 106 80 98 104 80 116 64 116S30 104 22 80C12 52 28 22 64 22Z" fill="#8DB060"/>' + ''.join(f'<path d="M{x-10} {y+4}q10-16 20 0" stroke="#5E8038" stroke-width="4.500" fill="none" stroke-linecap="round"/>' for x, y in ((48, 42), (72, 40), (34, 60), (58, 60), (82, 58), (98, 64), (42, 80), (66, 80), (88, 82), (54, 100), (76, 100))) + '<path d="M64 24V10" stroke="#7A5A34" stroke-width="8" stroke-linecap="round"/>',
+    'prickly-pear': ''.join(at(x, y, r, f'<path d="M0-34C20-32 28-8 22 12 18 28 8 34 0 34S-18 28-22 12C-28-8-20-32 0-34Z" fill="{c}"/><ellipse cy="-31" rx="12" ry="5" fill="{d}"/>' + dots(((-9, -14), (8, -16), (-12, 4), (2, 0), (13, 4), (-5, 18), (8, 18)), 2.8, '#FBE7B0')) for x, y, r, c, d in ((40, 52, -14, '#D9543A', '#A83A28'), (88, 70, 14, '#E58A32', '#B9641E'))),
+    'pomegranate': '<path d="M64 26c30 0 50 20 50 46s-22 44-50 44-50-18-50-44 20-46 50-46Z" fill="#C22B3A"/><path d="M48 30l-6-20 14 9 8-13 8 13 14-9-6 20c-10 5-22 5-32 0Z" fill="#A01F2E"/><path d="M62 50c22-2 40 10 42 26-2 18-20 28-38 28-16 0-26-10-26-24 0-16 8-28 22-30Z" fill="#F6DCC0"/>' + dots(((62, 62), (75, 60), (88, 68), (54, 76), (68, 76), (82, 80), (95, 82), (60, 91), (75, 93), (88, 94)), 5.5, '#D9304A'),
+    'passion-fruit': '<circle cx="48" cy="50" r="38" fill="#5E2A5A"/><path d="M26 42c4-12 14-18 26-18" stroke="#8C5088" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="82" cy="82" r="38" fill="#5E2A5A"/><circle cx="82" cy="82" r="31" fill="#F6E3CC"/><circle cx="82" cy="82" r="24" fill="#F0A92E"/>' + dots(((74, 72), (90, 72), (82, 84), (68, 86), (96, 86), (78, 97), (92, 97)), 4, '#3A2A22'),
+    'jameed': ''.join(f'<path d="M{x-32} {y+16}c0-32 14-48 32-48s32 16 32 48c-16 9-48 9-64 0Z" fill="#E3DCC8"/><path d="M{x-25} {y+10}c2-22 12-33 25-33s20 8 22 20" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M{x-10} {y+6}l6 6M{x+8} {y-4}l7 5M{x+12} {y+12}l6-3" stroke="#BDB398" stroke-width="3.500" stroke-linecap="round"/>' for x, y in ((40, 48), (88, 56), (62, 98))),
+    'freekeh': bag('#7A9A4A', '#4F6A2A', ''.join(f'<ellipse cx="{x}" cy="{y}" rx="4" ry="7" transform="rotate({r} {x} {y})" fill="#8FA84A" stroke="#5E7A2A" stroke-width="1.500"/>' for x, y, r in ((54, 68, 20), (70, 66, -25), (63, 80, 0), (50, 84, 60), (78, 80, 40), (68, 93, 80)))),
+    'maftoul': bag('#C98A4A', '#8C5A24', dots(((54, 66), (66, 63), (77, 69), (48, 78), (60, 76), (72, 80), (81, 82), (55, 89), (68, 92)), 5, '#E6C48A')),
+    'molasses': bottle('#6E1F2A', '#3A1218', mark='<circle cx="64" cy="88" r="10" fill="#B8323E"/><path d="M58 76l6 5 6-5" stroke="#B8323E" stroke-width="5" fill="none" stroke-linecap="round"/>'),
+    'flower-water': bottle('#CFE3EE', '#4A8FB8', mark=''.join(f'<circle cx="{64+a}" cy="{87+b}" r="5.500" fill="#F4A6B8"/>' for a, b in ((0, -8), (8, -2), (5, 7), (-5, 7), (-8, -2))) + '<circle cx="64" cy="87" r="4" fill="#F0B43A"/>'),
+    'vine-leaves': '<path d="M64 112V72" stroke="#6E8F30" stroke-width="7" stroke-linecap="round"/><path d="M64 88C52 96 34 98 22 88 26 82 20 74 10 70 18 60 20 50 16 40c12 2 20 0 24-6 2-8 12-14 24-24 12 10 22 16 24 24 4 6 12 8 24 6-4 10-2 20 6 30-10 4-16 12-12 18-12 10-30 8-42 0Z" fill="#5E9A3A"/><path d="M64 84V26M64 80L30 46M64 80l34-34M62 84l-30 2M66 84l30 2" stroke="#A9CF7A" stroke-width="4" stroke-linecap="round"/>',
+    'spaghetti': ''.join(f'<path d="M{x} 12l{d} 104" stroke="{c}" stroke-width="5" stroke-linecap="round"/>' for x, d, c in ((30, 50, '#E3B65C'), (40, 36, '#F0CB7A'), (50, 24, '#E3B65C'), (60, 9, '#F0CB7A'), (70, -9, '#E3B65C'), (80, -24, '#F0CB7A'), (90, -36, '#E3B65C'), (100, -50, '#F0CB7A'))) + '<path d="M46 64h36" stroke="#C23A2A" stroke-width="11" stroke-linecap="round"/>',
+    'penne': ''.join(at(x, y, r, '<path d="M-34-12L26-12 38 12-22 12Z" fill="#EBC06A"/><path d="M-26-4h56M-20 4h56" stroke="#C9922E" stroke-width="3.500" stroke-linecap="round"/><path d="M26-12L38 12" stroke="#A87522" stroke-width="5" stroke-linecap="round"/>') for x, y, r in ((52, 32, -20), (74, 66, 16), (52, 100, -12))),
+    'lasagne': ''.join(f'<path d="M10 {y}q9-9 18 0t18 0 18 0 18 0 18 0 18 0v17q-9 9-18 0t-18 0-18 0-18 0-18 0-18 0Z" fill="{c}"/>' for y, c in ((28, '#F0CB7A'), (53, '#E3B65C'), (78, '#F0CB7A'))),
+    'pesto': '<path d="M28 42h72v60c0 10-6 16-16 16H44c-10 0-16-6-16-16Z" fill="#5E8F34"/><path d="M24 22h80v22H24z" fill="#D9C48A"/><path d="M36 60h56v34H36z" fill="#fff"/>' + at(64, 84, 0, '<path d="M0 6c-14-4-16-16-10-24C0-14 4-6 0 6Zm0 0c2-12 10-18 20-16 0 10-8 18-20 16Z" fill="#4FA04C"/>'),
+    'balsamic': bottle('#3A1F1A', '#B8933A', label='#E9D9B4', mark='<path d="M52 82h24M56 92h16" stroke="#3A1F1A" stroke-width="5" stroke-linecap="round"/>'),
+    'dried-tomatoes': ''.join(f'<path d="M{x-26} {y}c0-16 12-22 26-22s26 6 26 22-12 20-26 20-26-4-26-20Z" fill="#8E2218"/><path d="M{x-17} {y}c0-10 8-13 17-13s17 3 17 13-8 11-17 11-17-1-17-11Z" fill="#C9452E"/><path d="M{x-8} {y}h16M{x} {y-7}v14" stroke="#E98A5A" stroke-width="4" stroke-linecap="round"/>' for x, y in ((40, 38), (88, 56), (50, 90))),
+    'tortillas': '<ellipse cx="64" cy="92" rx="54" ry="20" fill="#D9A84A"/><ellipse cx="64" cy="80" rx="54" ry="20" fill="#EBC06A"/><ellipse cx="64" cy="68" rx="54" ry="20" fill="#D9A84A"/><ellipse cx="64" cy="56" rx="54" ry="20" fill="#F4D58C"/>' + dots(((44, 52), (62, 62), (82, 52), (72, 46), (96, 60), (34, 60)), 4, '#C98A3A'),
+    'jalapeno': '<path d="M30 30C20 66 40 104 92 112c8 0 8-8 0-10-22-10-28-34-24-66C60 20 36 18 30 30Z" fill="#3E8A34"/><path d="M40 40c-2 24 8 44 28 56" stroke="#8CCB6A" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M28 30c10-10 30-10 42 2-4 10-34 12-42-2Z" fill="#6FA83E"/><path d="M48 24c-2-8 2-12 8-16" stroke="#6FA83E" stroke-width="8" fill="none" stroke-linecap="round"/>',
+    'salsa': '<path d="M12 56h104c0 32-20 50-52 50S12 88 12 56Z" fill="#4A4A52"/><ellipse cx="64" cy="56" rx="52" ry="18" fill="#C9382A"/>' + dots(((44, 54), (70, 60), (88, 54)), 5, '#E9745A') + dots(((56, 50), (80, 48), (58, 64), (34, 58)), 4, '#5FA83E') + dots(((66, 48), (48, 62), (94, 60)), 3, '#fff'),
+    'guacamole': '<path d="M12 56h104c0 32-20 50-52 50S12 88 12 56Z" fill="#8C5A34"/><ellipse cx="64" cy="56" rx="52" ry="18" fill="#9CC456"/><path d="M36 56c10-8 22-8 30-2M64 62c10-6 20-6 28-2" stroke="#C4DE8A" stroke-width="5" fill="none" stroke-linecap="round"/>' + dots(((50, 62), (84, 50), (70, 48)), 4, '#D9442E'),
+    'plantain': '<path d="M26 18c-6 40 22 88 82 90 10 0 12-10 2-14C78 84 54 60 44 18c-2-8-16-8-18 0Z" fill="#7FA83A"/><path d="M36 24c4 36 26 64 60 76" stroke="#B9CF6A" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30 18l2-10h8l2 10Z" fill="#5E4A2E"/><path d="M50 62l6 8M70 86l9 5" stroke="#4A5A22" stroke-width="4" stroke-linecap="round"/>',
+    'yuca': ''.join(at(x, y, r, '<path d="M-48 0C-36-18 20-20 44-8 50-4 50 4 44 8 20 20-36 18-48 0Z" fill="#7A4E32"/><path d="M-30-5l12 3M-6 5l14-3M14-7l12 3" stroke="#A8764E" stroke-width="4" stroke-linecap="round"/><ellipse cx="44" rx="7" ry="10" fill="#F6EEDA"/>') for x, y, r in ((62, 40, -14), (64, 82, 12))),
+    'tomatillo': ''.join(f'<circle cx="{x}" cy="{y}" r="28" fill="#8FBF4A"/><path d="M{x-28} {y}c2-20 14-28 28-32 14 4 26 12 28 32-10-10-18-10-28-4-10-6-18-6-28 4Z" fill="#D9CB94"/><path d="M{x} {y-32}v-9" stroke="#8C7A44" stroke-width="5" stroke-linecap="round"/>' for x, y in ((42, 54), (86, 84))),
+    'caramel': '<path d="M28 42h72v60c0 10-6 16-16 16H44c-10 0-16-6-16-16Z" fill="#B46A2A"/><path d="M24 22h80v22H24z" fill="#F4E7CC"/><path d="M36 60h56v34H36z" fill="#fff"/><path d="M46 78c8-10 14 8 20 0s10-6 16 0" stroke="#B46A2A" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    'mate': '<path d="M26 50c-6 38 10 66 38 66s44-28 38-66Z" fill="#8C4A26"/><ellipse cx="64" cy="50" rx="38" ry="14" fill="#C3CBD6"/><ellipse cx="64" cy="50" rx="30" ry="9" fill="#7A9A3A"/><path d="M72 50L96 10" stroke="#98A3B2" stroke-width="7" stroke-linecap="round"/><path d="M38 72c0 16 6 26 14 32" stroke="#C07A40" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    'gnocchi': ''.join(at(x, y, r, '<ellipse rx="21" ry="15" fill="#EBD3A0"/><path d="M-10-10C-6-4-6 4-10 10M0-13c4 8 4 18 0 26M10-10c4 6 4 14 0 20" stroke="#C9A86A" stroke-width="3.500" fill="none" stroke-linecap="round"/>') for x, y, r in ((34, 38, -14), (82, 34, 12), (56, 66, 0), (102, 70, -18), (30, 94, 16), (78, 100, -8))),
+    'breadsticks': ''.join(f'<path d="M{x} 18l{d} 92" stroke="#B9752F" stroke-width="13" stroke-linecap="round"/><path d="M{x-2} 20l{d} 84" stroke="#E8B76A" stroke-width="6" stroke-linecap="round"/>' for x, d in ((34, -10), (54, -2), (74, 4), (94, 10))),
+    'turnips': '<path d="M28 42h72v60c0 10-6 16-16 16H44c-10 0-16-6-16-16Z" fill="#F0B4CB"/><path d="M24 22h80v22H24z" fill="#4F8A3A"/>' + ''.join(at(x, y, r, '<rect x="-16" y="-6" width="32" height="12" rx="4" fill="#D9367A"/><path d="M-11-2h20" stroke="#F49ABD" stroke-width="3" stroke-linecap="round"/>') for x, y, r in ((50, 60, 30), (78, 66, -40), (54, 86, -12), (80, 94, 36), (52, 106, 8))),
+    'makdous': '<path d="M28 42h72v60c0 10-6 16-16 16H44c-10 0-16-6-16-16Z" fill="#D9B93A"/><path d="M24 22h80v22H24z" fill="#8C5A34"/>' + ''.join(at(x, y, r, '<path d="M-20 0C-16-12 10-14 20-4 24 6 6 14-10 11-17 10-21 6-20 0Z" fill="#4A2450"/><path d="M-4 0h16" stroke="#D9442E" stroke-width="5" stroke-linecap="round"/><path d="M-20 0l-6-3" stroke="#6FA83E" stroke-width="6" stroke-linecap="round"/>') for x, y, r in ((62, 62, 8), (68, 84, -10), (58, 104, 4))),
+    'kaak': '<path d="M64 12c34 0 52 24 52 52s-18 52-52 52-52-24-52-52 18-52 52-52Zm0 32c-14 0-20 10-20 20s6 20 20 20 20-10 20-20-6-20-20-20Z" fill="#C9853E" fill-rule="evenodd"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="4" ry="2.500" transform="rotate({r} {x} {y})" fill="#FBEBC4"/>' for x, y, r in ((36, 34, 30), (62, 24, 0), (88, 34, -30), (102, 58, 70), (96, 86, 30), (70, 102, 0), (42, 96, -30), (26, 72, 70), (50, 32, 20), (28, 52, 60))),
+})
+def maps(t): MAP.update({k.strip(): v for v, l in (p.split(':') for p in t.strip().split('\n')) for k in l.split(',')})
+maps("""okra:Okra
+molokhia:Molokhia,Dried molokhia
+kafta:Kafta,Shish tawook
+kibbeh:Kibbeh
+dragon-fruit:Dragon fruit
+pomegranate:Pomegranate
+custard-apple:Custard apple
+prickly-pear:Prickly pears
+passion-fruit:Passion fruit
+jameed:Jameed,Labneh balls,Shanklish
+freekeh:Freekeh
+maftoul:Maftoul,Moghrabieh
+flour:Kishk,Semolina,Masa flour,Arepa flour
+powder:Za’atar,Sumac,Smoked paprika,Seven spices,Aleppo pepper,Mahlab,Dukkah,Musakhan spice,Maqluba spice,Achiote,Dried mint,Mastic
+molasses:Pomegranate molasses,Grape molasses,Carob molasses,Tamarind,Jallab
+vine-leaves:Vine leaves
+makdous:Makdous
+turnips:Pickled turnips
+flatbread:Saj bread,Taboun bread
+kaak:Ka’ak
+white-cheese:Nabulsi cheese,Akkawi,Queso fresco
+flower-water:Orange blossom water,Rose water
+hot-beverage:Arabic coffee,Espresso
+spaghetti:Spaghetti,Tagliatelle,Bucatini,Vermicelli
+penne:Penne,Fusilli,Farfalle
+lasagne:Lasagne sheets
+gnocchi:Gnocchi,Ravioli,Tortellini,Orzo
+rice-bag:Risotto rice,Paella rice
+tinned-tomatoes:Tomato passata
+pesto:Pesto,Chimichurri
+balsamic:Balsamic vinegar,Sherry vinegar
+dried-tomatoes:Sun-dried tomatoes,Piquillo peppers
+mozzarella:Burrata
+labneh:Mascarpone,Ashta
+baguette-bread:Ciabatta
+bread:Focaccia,Panettone
+breadsticks:Breadsticks,Churros,Ladyfingers
+cheese-wedge:Parmesan,Manchego,Pecorino,Gorgonzola
+tortillas:Corn tortillas,Tostadas
+taco:Taco shells
+jalapeno:Jalapeños
+salsa:Salsa,Red pepper paste,Gazpacho,Aji amarillo,Mole sauce
+guacamole:Guacamole
+beans:Pinto beans,Cannellini beans,Refried beans,Hominy
+chickpeas:Lupin beans
+plantain:Plantains
+yuca:Yuca
+tomatillo:Tomatillos
+caramel:Dulce de leche,Guava paste
+mate:Yerba mate
+hot-pepper:Chipotle,Dried chillies
+mushroom:Porcini mushrooms
+oil:Truffle oil
+pastry:Pizza dough,Empanada dough
+lemon:Dried limes
+steak:Shawarma meat
+sausages:Makanek
+stew:Awarma
+vine-leaves:Lebanese and Arab kitchen
+spaghetti:Italian kitchen
+tortillas:Spanish and Latin kitchen
+pear:Guavas,Quinces
+strawberry:Lychees
+peach:Persimmons,Loquats
+almonds:Green almonds
+pineapple:Starfruit""")
+for k in ('Starfruit', 'Guavas', 'Lychees'): MAP.pop(k)
+
 
 def png(body, size):
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">{body}</svg>'

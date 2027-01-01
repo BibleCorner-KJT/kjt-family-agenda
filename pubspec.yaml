@@ -1,7 +1,7 @@
 name: family_agenda
 description: KJT Family Agenda, a private helper for the family home.
 publish_to: none
-version: 1.3.2+7
+version: 1.4.0+8
 environment:
   sdk: ^3.5.0
 dependencies:

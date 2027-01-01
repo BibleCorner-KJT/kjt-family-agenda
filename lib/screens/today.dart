@@ -19,7 +19,7 @@ import 'settings.dart';
 import 'shopping.dart';
 import 'who.dart';
 
-/// Today big and first, the week in short lines below. A tap on a day shows that day in the same way.
+/// Three looks at the same plans: today, seven days, or a month.
 class Agenda extends StatefulWidget {
   final void Function(int) go;
   const Agenda(this.go, {super.key});
@@ -28,118 +28,178 @@ class Agenda extends StatefulWidget {
 }
 
 class _AgendaState extends State<Agenda> with Live {
+  /// 0 today, 1 week, 2 month.
+  int view = 0;
+
+  /// How many weeks away the open week is, and the day that is open in the month.
+  int weeks = 0;
   DateTime? chosen;
+
+  void show(DateTime d) => setState(() {
+        chosen = d;
+        view = 2;
+      });
 
   @override
   Widget build(BuildContext context) {
-    final now = clock(), today = dayOf(now), day = chosen == null || !chosen!.isAfter(today) || daysBetween(today, chosen!) > 6 ? today : chosen!, here = day == today;
-    final plans = [for (final e in fam.eventsOn(day)) if (fam.mine([...e.l('who'), if (e.s('pick').isNotEmpty) e.s('pick')])) e], k = 'd:${dayKey(day)}';
-    // What comes next stands first; what is ticked goes to the end.
-    final events = [for (final e in plans) if (!e.b(k)) e, for (final e in plans) if (e.b(k)) e];
-    final shops = [for (final (s, l) in here ? fam.shopsToVisit(now) : fam.shopsOn(day)) if (fam.mine([s?.s('who') ?? ''])) (s, l)];
-    final needs = [for (final n in fam.needsOn(day, late: here)) if (fam.mine([n.s('who')])) n];
-    final work = here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day);
-    final asks = [for (final k in fam.kids) for (final a in fam.asksOf(fam.boxOf(k)!)) (k, a)], joys = fam.joys(now);
-    final grown = [for (final p in fam.people) if (!p.b('child')) p], me = fam.person(fam.using);
-    // Worked out once, for the days on top and for the week below.
-    final ahead = [for (var i = 0; i < 7; i++) (plus(today, i), weekLines(plus(today, i)))], week = [for (final (d, l) in ahead.skip(1)) if (l.isNotEmpty) (d, l)];
-    return Page1(tr('Agenda'), add: (tr('Add'), () => addAnything(context, day: here ? null : day)), actions: [
-      BarIcon(Icons.calendar_month_outlined, tr('Calendar'), () => open(context, const CalendarPage())),
-      BarIcon(Icons.print_outlined, tr('Print'), () => open(context, PaperPage(day: day))),
+    final today = dayOf(clock()), from = plus(today, weeks * 7), open_ = chosen ?? today;
+    final grown = [for (final p in fam.people) if (!p.b('child')) p], me = fam.person(fam.using), choice = me != null && !me.gone && grown.length > 1;
+    return Page1(tr('Agenda'), add: (tr('Add'), () => addAnything(context, day: view == 2 && open_ != today ? open_ : null)), actions: [
+      BarIcon(Icons.print_outlined, tr('Print'), () => open(context, PaperPage(week: view == 1, what: view == 2 ? 'month' : '', day: view == 1 ? from : view == 2 ? open_ : today))),
       const WhoDot(),
     ], [
       const SyncLine(),
-      DayStrip(day, (d) => setState(() => chosen = d), [for (final (_, l) in ahead) l.isNotEmpty]),
-      if (fam.christian) ChurchLine(day),
-      if (me != null && !me.gone && grown.length > 1)
+      Parts([tr('Today'), tr('Week'), tr('Month')], view, (i) => setState(() {
+            view = i;
+            weeks = 0;
+            chosen = null;
+          })),
+      if (view == 0 && fam.christian) ChurchLine(today),
+      if (choice)
         Padding(padding: const EdgeInsets.only(bottom: 8), child: Pick([(false, tr('Whole family')), (true, tr('My things'))], (m) => m == fam.onlyMine, (m) {
           fam.onlyMine = m;
           fam.changed();
         })),
-      if (here) for (final c in fam.clashes.toList()) ClashCard(c),
-      Head(here ? tr('Places to go today') : longDay(day), more: tr('+ Event'), tap: () => editEvent(context, day: here ? null : day)),
-      if (events.isEmpty && shops.isEmpty) Empty(here ? tr('Nowhere to go today.') : tr('Nowhere to go on this day.')),
-      if (events.isNotEmpty) Rows([for (final e in events) EventLine(e, day, tick: true)]),
-      for (final (s, l) in shops) ShopBlock(s, l),
-      if (work.isNotEmpty) ...[Head(tr('Homework due')), if (fam.onlyMine && me != null && grown.length > 1) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6), child: Text(tr('School is for both parents.'), style: small)), Rows([for (final (k, h) in work) WorkLine(k, h)])],
-      if (needs.isNotEmpty) ...[Head(tr('To fix or do')), Rows([for (final n in needs) NeedLine(n)])],
-      if (here) ...[
-        const SizedBox(height: 6),
-        Few(2, [for (final (k, a) in asks) AskCard(k, a)], (n) => tr('{0} more questions', [n])),
-        Few(1, [
-          for (final (d, s) in joys)
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: Hint(daysBetween(now, d) == 0 ? '$s: ${tr('Today')}!' : '$s: ${nearDay(d, now)}', icon: Icons.cake_outlined, color: note)),
-        ], (n) => tr('{0} more to celebrate', [n])),
-      ],
+      if (view == 0) ..._today(today, choice),
+      if (view == 1) ..._week(from, today),
+      if (view == 2) ..._month(open_, today),
       const UpdateLine(),
-      if (here && week.isNotEmpty) ...[
-        Head(tr('This week')),
+    ]);
+  }
+
+  List<Widget> _today(DateTime day, bool choice) {
+    final now = clock();
+    final asks = [for (final k in fam.kids) for (final a in fam.asksOf(fam.boxOf(k)!)) (k, a)], joys = fam.joys(now);
+    return [
+      for (final c in fam.clashes.toList()) ClashCard(c),
+      ..._day(day, tr('Places to go today'), choice),
+      const SizedBox(height: 6),
+      Few(2, [for (final (k, a) in asks) AskCard(k, a)], (n) => tr('{0} more questions', [n])),
+      Few(1, [
+        for (final (d, s) in joys)
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Hint(daysBetween(now, d) == 0 ? '$s: ${tr('Today')}!' : '$s: ${nearDay(d, now)}', icon: Icons.cake_outlined, color: note)),
+      ], (n) => tr('{0} more to celebrate', [n])),
+    ];
+  }
+
+  /// Everything of one day.
+  List<Widget> _day(DateTime day, String title, bool choice) {
+    final here = day == dayOf(clock()), p = Plans(day), dated = [for (final n in p.needs) if (n.s('due').isNotEmpty) n], undated = [for (final n in p.needs) if (n.s('due').isEmpty) n];
+    final few = undated.length > 5 ? 4 : undated.length;
+    return [
+      Head(title, more: tr('+ Event'), tap: () => editEvent(context, day: here ? null : day)),
+      if (p.events.isEmpty && p.shops.isEmpty) Empty(here ? tr('Nowhere to go today.') : tr('Nowhere to go on this day.')),
+      if (p.events.isNotEmpty) Rows([for (final e in p.events) EventLine(e, day, tick: true)]),
+      for (final (s, l) in p.shops) ShopBlock(s, l),
+      if (p.work.isNotEmpty) ...[Head(tr('Homework due')), if (fam.onlyMine && choice) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6), child: Text(tr('School is for both parents.'), style: small)), Rows([for (final (k, h) in p.work) WorkLine(k, h)])],
+      if (p.needs.isNotEmpty) ...[
+        Head(tr('To fix or do'), more: here ? tr('See all') : null, tap: () => widget.go(1)),
         Rows([
-          for (final (d, l) in week)
-            Line(nearDay(d, now), sub: [...l.take(4), if (l.length > 4) tr('{0} more', [l.length - 4])].join('\n'), lead: SizedBox(width: 30, child: Text('${d.day}', textAlign: TextAlign.center, textScaler: capped(context, 1.2), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: brand))),
-                end: Icon(Icons.chevron_right, color: soft), tap: () => setState(() => chosen = d)),
+          for (final n in dated) NeedLine(n), for (final n in undated.take(few)) NeedLine(n),
+          if (few < undated.length) Line(tr('{0} more', [undated.length - few]), lead: Icon(Icons.more_horiz, color: brand), tap: () => widget.go(1)),
         ]),
       ],
+    ];
+  }
+
+  Widget _turn(String text, void Function(int) move) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(children: [
+          IconButton(iconSize: 32, color: brand, tooltip: tr('Before'), icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => move(-1))),
+          Expanded(child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
+          IconButton(iconSize: 32, color: brand, tooltip: tr('Next'), icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => move(1))),
+        ]),
+      );
+
+  /// Seven days below each other, each with all that belongs to it.
+  List<Widget> _week(DateTime from, DateTime today) {
+    final rest = weeks == 0 ? [for (final n in fam.needsOn(today, open: true)) if (n.s('due').isEmpty && fam.mine([n.s('who')])) n] : const <Item>[];
+    return [
+      _turn('${shortDay(from)} – ${shortDay(plus(from, 6))}', (n) => weeks += n),
+      for (var i = 0; i < 7; i++) DayCard(plus(from, i), () => show(plus(from, i))),
+      if (rest.isNotEmpty) ...[Head(tr('To fix or do, without a day')), Rows([for (final n in rest) NeedLine(n)])],
+    ];
+  }
+
+  /// The month as on a wall calendar; the chosen day stands below it.
+  List<Widget> _month(DateTime day, DateTime today) => [
+        _turn(monthName(day), (n) {
+          final m = DateTime(day.year, day.month + n);
+          chosen = m.year == today.year && m.month == today.month ? today : m;
+        }),
+        MonthGrid(day, show),
+        ..._day(day, day == today ? tr('Today') : longDay(day), false),
+        if (fam.christian) ChurchLine(day),
+        Rows([Line(tr('Everything planned'), lead: Icon(Icons.list_alt, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, const CalendarPage()))]),
+      ];
+}
+
+/// What one day holds for whoever looks. What comes next stands first; what is ticked goes to the end.
+class Plans {
+  final List<Item> events, needs;
+  final List<(Item?, List<Item>)> shops;
+  final List<(Item, Item)> work;
+  const Plans._(this.events, this.shops, this.work, this.needs);
+  factory Plans(DateTime day) {
+    final now = clock(), here = day == dayOf(now), k = 'd:${dayKey(day)}', all = [for (final e in fam.eventsOn(day)) if (fam.mine([...e.l('who'), if (e.s('pick').isNotEmpty) e.s('pick')])) e];
+    return Plans._(
+      [for (final e in all) if (!e.b(k)) e, for (final e in all) if (e.b(k)) e],
+      [for (final (s, l) in here ? fam.shopsToVisit(now) : fam.shopsOn(day)) if (fam.mine([s?.s('who') ?? ''])) (s, l)],
+      here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day),
+      [for (final n in fam.needsOn(day, late: here, open: here)) if (fam.mine([n.s('who')])) n],
+    );
+  }
+}
+
+/// One day of the week: its date, and everything of it in short lines.
+class DayCard extends StatelessWidget {
+  final DateTime day;
+  final VoidCallback tap;
+  const DayCard(this.day, this.tap, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final now = clock(), p = Plans(day), feast = fam.christian ? fam.church(day) : null, needs = [for (final n in p.needs) if (n.s('due').isNotEmpty) n];
+    final empty = p.events.isEmpty && p.shops.isEmpty && p.work.isEmpty && needs.isEmpty;
+    return Rows([
+      Line(nearDay(day, now) == shortDay(day) ? weekdayLong(day) : nearDay(day, now),
+          sub: [if (feast != null && feast.name.isNotEmpty) feast.name, if (feast != null && feast.rule.isNotEmpty) feast.rule, if (empty) tr('Nothing planned.')].join('\n'),
+          lead: Container(
+            width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: day == dayOf(now) ? brand : tint, borderRadius: BorderRadius.circular(13)),
+            child: Text('${day.day}', textScaler: capped(context, 1.2), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: day == dayOf(now) ? onBrand : brand)),
+          ),
+          end: IconButton(icon: Icon(Icons.add_circle_outline, color: brand), tooltip: '${tr('Add')}, ${longDay(day)}', onPressed: () => addAnything(context, day: day)), tap: tap),
+      for (final e in p.events) EventLine(e, day, tick: true),
+      for (final (s, l) in p.shops)
+        Line(s == null ? tr('Any shop') : label(s), pic: s == null ? pic('Another shop') : placePic(s), lead: Tick(l.isNotEmpty && l.every((i) => i.b('cart')), tr('Finished at {0}', [s == null ? tr('Any shop') : label(s)]), () => finishShop(context, s, l)),
+            sub: [if (s != null && fam.nameOf(s.s('who')).isNotEmpty) fam.nameOf(s.s('who')), tr('{0} to buy', [l.where((i) => !i.b('cart')).length])].join(', '), end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, ShopPage(s?.id ?? ''))),
+      for (final (k, h) in p.work) WorkLine(k, h),
+      for (final n in needs) NeedLine(n),
     ]);
   }
 }
 
-/// What is on a day, in a few words each.
-List<String> weekLines(DateTime d) => [
-      for (final e in fam.eventsOn(d)) if (fam.mine([...e.l('who'), if (e.s('pick').isNotEmpty) e.s('pick')])) [label(e), if (e.s('time').isNotEmpty) e.s('time'), if (e.l('who').isNotEmpty) fam.whoText(e)].join(', '),
-      for (final (s, l) in fam.shopsOn(d)) if (fam.mine([s?.s('who') ?? ''])) '${label(s!)}, ${tr('{0} to buy', [l.length])}',
-      for (final (k, h) in fam.workOn(d)) if (!h.b('done')) '${k.s('name')}: ${h.s('title')}',
-      for (final n in fam.needsOn(d)) if (fam.mine([n.s('who')])) label(n),
-    ];
-
-/// Today and the six days after it. A dot says that there is something.
-class DayStrip extends StatefulWidget {
+/// A month on a wall calendar. A dot says that there is something on that day.
+class MonthGrid extends StatelessWidget {
   final DateTime day;
   final void Function(DateTime) tap;
-
-  /// Which of the seven days has something.
-  final List<bool> full;
-  const DayStrip(this.day, this.tap, this.full, {super.key});
-  @override
-  State<DayStrip> createState() => _DayStripState();
-}
-
-class _DayStripState extends State<DayStrip> {
-  final roll = ScrollController();
-
-  @override
-  void didUpdateWidget(DayStrip old) {
-    super.didUpdateWidget(old);
-    if (old.day == widget.day) return;
-    // On a narrow phone the days roll; the chosen one stays in sight.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (roll.hasClients) roll.jumpTo((daysBetween(dayOf(clock()), widget.day) * 54.0 - 100).clamp(0, roll.position.maxScrollExtent));
-    });
-  }
-
-  @override
-  void dispose() {
-    roll.dispose();
-    super.dispose();
-  }
-
+  const MonthGrid(this.day, this.tap, {super.key});
   @override
   Widget build(BuildContext context) {
-    final now = dayOf(clock());
-    Widget one(int i) {
-      final d = plus(now, i), on = d == widget.day;
+    final today = dayOf(clock()), first = DateTime(day.year, day.month), from = plus(first, 1 - first.weekday), weeks = (daysBetween(from, DateTime(day.year, day.month + 1)) + 6) ~/ 7;
+    Widget one(DateTime d) {
+      final on = d == day, full = busyOn(d), out = d.month != day.month;
       return Semantics(
-        button: true, selected: on, label: [longDay(d), if (widget.full[i]) tr('something is planned')].join(', '),
+        button: true, selected: on, label: [longDay(d), if (full) tr('something is planned')].join(', '),
         child: InkWell(
-          onTap: () => widget.tap(d), borderRadius: BorderRadius.circular(16),
+          onTap: () => tap(d), borderRadius: BorderRadius.circular(14),
           child: ExcludeSemantics(
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(color: on ? brand : Colors.transparent, borderRadius: BorderRadius.circular(16)),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(fit: BoxFit.scaleDown, child: Text(weekday(d.weekday), textScaler: capped(context, 1.1), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? onBrand : soft))),
-                Text('${d.day}', textScaler: capped(context, 1.3), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.2, color: on ? onBrand : ink)),
-                const SizedBox(height: 4),
-                Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: !widget.full[i] ? Colors.transparent : on ? gold : brand)),
+              height: 50, margin: const EdgeInsets.all(1),
+              decoration: BoxDecoration(color: on ? brand : Colors.transparent, borderRadius: BorderRadius.circular(14), border: d == today && !on ? Border.all(color: brand, width: 2) : null),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('${d.day}', textScaler: capped(context, 1.2), style: TextStyle(fontSize: 18, height: 1.15, fontWeight: out ? FontWeight.w500 : FontWeight.w800, color: on ? onBrand : out ? soft : ink)),
+                const SizedBox(height: 3),
+                Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: !full ? Colors.transparent : on ? gold : brand)),
               ]),
             ),
           ),
@@ -152,16 +212,53 @@ class _DayStripState extends State<DayStrip> {
       child: Material(
         color: card, borderRadius: BorderRadius.circular(20), clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: LayoutBuilder(
-            builder: (_, room) => room.maxWidth / 7 >= 44
-                ? Row(children: [for (var i = 0; i < 7; i++) Expanded(child: one(i))])
-                : SingleChildScrollView(controller: roll, scrollDirection: Axis.horizontal, child: Row(children: [for (var i = 0; i < 7; i++) SizedBox(width: 54, child: one(i))])),
-          ),
+          padding: const EdgeInsets.fromLTRB(5, 9, 5, 5),
+          child: Column(children: [
+            ExcludeSemantics(child: Row(children: [for (var i = 1; i <= 7; i++) Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Text(weekday(i), textScaler: capped(context, 1.1), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: soft))))])),
+            const SizedBox(height: 4),
+            for (var w = 0; w < weeks; w++) Row(children: [for (var i = 0; i < 7; i++) Expanded(child: one(plus(from, w * 7 + i)))]),
+          ]),
         ),
       ),
     );
   }
+}
+
+/// Large parts of one page beside each other; one is open.
+class Parts extends StatelessWidget {
+  final List<String> names;
+  final int on;
+  final void Function(int) tap;
+  const Parts(this.names, this.on, this.tap, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: card, borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Row(children: [
+              for (final (i, n) in names.indexed)
+                Expanded(child: Material(
+                  color: i == on ? brand : Colors.transparent, borderRadius: BorderRadius.circular(15),
+                  child: InkWell(
+                    onTap: () => tap(i), borderRadius: BorderRadius.circular(15),
+                    child: Semantics(button: true, selected: i == on, child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: TextStyle(fontWeight: FontWeight.w800, color: i == on ? onBrand : ink))))),
+                    )),
+                  ),
+                )),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Something is planned on this day.
+bool busyOn(DateTime d) {
+  final p = Plans(d);
+  return p.events.isNotEmpty || p.shops.isNotEmpty || p.work.any((w) => !w.$2.b('done')) || p.needs.any((n) => n.s('due').isNotEmpty);
 }
 
 /// The picture of whoever uses the app now; a tap changes it.

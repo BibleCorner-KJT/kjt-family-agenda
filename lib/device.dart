@@ -97,6 +97,39 @@ class Device {
     }
   }
 
+  /// A message of the phone or the computer itself. [short] is all that a locked screen shows.
+  static Future<void> tell(String title, String text, String short, String group, {bool all = false}) async {
+    try {
+      if (Platform.isAndroid) await _c.invokeMethod('tell', {'title': title, 'text': text, 'short': short, 'group': group, 'all': all});
+      if (!Platform.isLinux) return;
+      final bus = DBusClient.session();
+      try {
+        await DBusRemoteObject(bus, name: 'org.freedesktop.portal.Desktop', path: DBusObjectPath('/org/freedesktop/portal/desktop')).callMethod('org.freedesktop.portal.Notification', 'AddNotification',
+            [DBusString('news'), DBusDict.stringVariant({'title': DBusString(title), 'body': DBusString(text)})], replySignature: DBusSignature(''));
+      } finally {
+        await bus.close();
+      }
+    } catch (_) {}
+  }
+
+  /// Android looks for news now and then, also when the app is closed.
+  static Future<void> watch(bool on) async {
+    try {
+      if (Platform.isAndroid) await _c.invokeMethod('watch', on);
+    } catch (_) {}
+  }
+
+  /// Android asks the open app to look, or tells it that all is done behind a closed one.
+  static void onLook(Future<void> Function() look) => _c.setMethodCallHandler((c) async {
+        if (c.method == 'look') await look();
+        return null;
+      });
+  static Future<void> done() async {
+    try {
+      await _c.invokeMethod('done');
+    } catch (_) {}
+  }
+
   /// Hands a telephone number or an address to the phone itself: to its telephone or its maps. Only after a tap.
   static bool get canCall => Platform.isAndroid;
   static Future<bool> go(String link) async {

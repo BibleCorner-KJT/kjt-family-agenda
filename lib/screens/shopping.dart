@@ -196,8 +196,8 @@ class _AddGoodsState extends State<AddGoods> with Live {
   Widget build(BuildContext context) {
     final s = fam.main.items[widget.shop], here = fam.toBuy(clock(), shop: s == null && !widget.any ? null : widget.shop), on = {for (final i in here) keyOfItem(i)}, sold = s == null ? const <String>{} : sells(s);
     final groups = [for (final g in goods) if (sold.isEmpty || sold.contains(g.$1)) g];
-    // A shop with one or two groups shows them at once.
-    bool isOpen(String n) => openGroup == null ? groups.length <= 2 : openGroup == n;
+    // A shop with a few groups shows them at once.
+    bool isOpen(String n) => openGroup == null ? groups.length <= 3 : openGroup == n;
     return Page1(s == null ? tr('Add to the list') : label(s), bottom: Big.green(here.isEmpty ? tr('Done') : tr('Done, {0} on the list', [here.length]), () => Navigator.pop(context)), [
       QuickAdd(key: quick, shop: s == null ? (widget.any ? '' : null) : s.id),
       for (final (name, l) in groups) ...[

@@ -89,7 +89,7 @@ jobs:
           adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; pic 11-again
           # The saved file is locked with the key store, and a weekly reminder comes also after five weeks without opening the app.
           adb root; sleep 5; adb shell "ls -l /data/data/$APP/files; head -c 5 /data/data/$APP/files/family.json; echo; head -c 2 /data/data/$APP/files/family.key; echo; grep -c Luke /data/data/$APP/files/family.json" > out/locked.txt 2>&1
-          press "$(date -u -d tomorrow '+%A %-d %B')"; press "+ Event"; field Dentist; adb shell input keyevent 4; sleep 2; press "More"; press "Every week"; adb shell input swipe 540 1500 540 500 300; sleep 2; press "15 minutes before"; pic 14-ask; press Allow; pic 15-reminder; press Save
+          press "Month"; press "$(date -u -d tomorrow '+%A %-d %B')"; press "+ Event"; field Dentist; adb shell input keyevent 4; sleep 2; press "More"; press "Every week"; adb shell input swipe 540 1500 540 500 300; sleep 2; press "15 minutes before"; pic 14-ask; press Allow; pic 15-reminder; press Save
           bell() { adb shell dumpsys notification --noredact | grep -E "android.title=|android.text=|mCreationTimeMs|creationTime" | sort | uniq >> out/bell.txt; echo "-- $1, phone clock $(adb shell date +%s) $(adb shell date)" >> out/bell.txt; }
           adb shell input keyevent 3; sleep 4; adb shell am kill $APP; bell "before"; adb shell dumpsys alarm | grep -A6 "$APP" | head -30 > out/alarm.txt
           adb shell "date $(date -u -d 'tomorrow' +%m%d)0844$(date -u -d tomorrow +%Y).40"; sleep 75; bell "first day"

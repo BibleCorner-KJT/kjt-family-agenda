@@ -12,28 +12,40 @@ import 'locks.dart';
 import 'vault.dart';
 
 /// The permanent address of the website side.
-const syncAddress = 'https://knowingjesus.today/wp-json/kjt-family/v1/sync';
+/// Only a trial build can be given another one.
+const syncAddress = String.fromEnvironment('KJT_TRY_SYNC', defaultValue: 'https://knowingjesus.today/wp-json/kjt-family/v1/sync');
 
 typedef Post = Future<(int, Map)> Function(Map body);
 
+/// One connection is kept for the questions that follow each other; opening it anew takes longer than the question.
+HttpClient? _wire;
+
+/// After a phone has slept, or moved to another network, the old connection hangs without a word.
+void hangUp() {
+  _wire?.close(force: true);
+  _wire = null;
+}
+
 Future<(int, Map)> postTo(String url, Map body) async {
-  final http = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 15)
+  final http = _wire ??= HttpClient()
+    ..connectionTimeout = const Duration(seconds: 12)
+    ..idleTimeout = const Duration(seconds: 6)
     ..userAgent = 'KJT-Family-Agenda';
   try {
-    final q = await http.postUrl(Uri.parse(url)).timeout(const Duration(seconds: 20));
+    final q = await http.postUrl(Uri.parse(url)).timeout(const Duration(seconds: 15));
     q.headers.contentType = ContentType('application', 'json', charset: 'utf-8');
     q.followRedirects = false;
     q.add(utf8.encode(jsonEncode(body)));
-    final r = await q.close().timeout(const Duration(seconds: 40));
-    final t = await r.transform(utf8.decoder).join().timeout(const Duration(seconds: 40));
+    final r = await q.close().timeout(const Duration(seconds: 30));
+    final t = await r.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));
     Object? j;
     try {
       j = jsonDecode(t);
     } catch (_) {}
     return (r.statusCode, j is Map ? j : const {});
-  } finally {
-    http.close(force: true);
+  } catch (_) {
+    if (identical(http, _wire)) hangUp();
+    rethrow;
   }
 }
 
@@ -373,7 +385,9 @@ class Family extends ChangeNotifier {
     clashes.clear();
     shared = false;
     state = SyncState.off;
-    for (final m in [boxes, rings, trust, since, snapped, outbox, unread, compared, mended, told]) {
+    _sent.clear();
+    added.clear();
+    for (final m in [boxes, rings, trust, since, snapped, outbox, unread, compared, mended, told, ahead]) {
       m.clear();
     }
     there.clear();
@@ -448,13 +462,16 @@ class Family extends ChangeNotifier {
   File get _file => File('${dir!.path}/family.json');
   Timer? _saving, _soon, _retry;
 
+  /// How long after a change it is sent; what is typed or ticked quickly goes together.
+  Duration sendAfter = const Duration(milliseconds: 400);
+
   void changed() {
     notifyListeners();
     if (dir == null) return;
     _saving ??= Timer(const Duration(milliseconds: 400), saveNow);
     if (shared && !_busy) {
       _soon?.cancel();
-      _soon = Timer(const Duration(seconds: 2), sync);
+      _soon = Timer(sendAfter, () => sync(show: false));
     }
   }
 
@@ -532,7 +549,7 @@ class Family extends ChangeNotifier {
 
   Map toJson() => {
         'v': 1, 'me': me.toJson(), 'role': role, 'main': mainId, 'box': myBox, 'kid': kidNow, 'lent': lent, 'pin': pin, 'paper': paper, 'saved': lastBackup, 'remind': remind, 'lang': language,
-        'min': minutes, 'pall': paperAll, 'rall': remindAll, 'who': using, 'mine': onlyMine, 'all': everyone, 'ask': _ask0, 'clash': [for (final c in clashes) c.toJson()], 'same': compared, 'mend': mended, 'told': told,
+        'min': minutes, 'pall': paperAll, 'rall': remindAll, 'who': using, 'mine': onlyMine, 'all': everyone, 'ask': _ask0, 'clash': [for (final c in clashes) c.toJson()], 'same': compared, 'mend': mended, 'told': told, 'ahead': ahead, 'tell': telling, 'asked': askedTell,
         'shop': lastShop, 'auto': autoUpdate, 'big': bigger, 'look': look, 'shade': shade, 'on': shared, 'last': _last, 'shift': shift, 'removed': state == SyncState.removed,
         'boxes': [for (final b in boxes.values) {'id': b.id, 'child': b.child, 'o': b.all()}],
         'rings': {for (final e in rings.entries) e.key: {for (final k in e.value.entries) k.key: [k.value.$1, k.value.$2]}},
@@ -594,11 +611,14 @@ class Family extends ChangeNotifier {
     minutes = j['min'] as int? ?? 5;
     paperAll = j['pall'] == true;
     remindAll = j['rall'] == true;
+    telling = j['tell'] != false;
+    askedTell = j['asked'] == true;
     onlyMine = j['mine'] == true;
     everyone = j['all'] == true;
     _ask0 = j['ask'] == true;
     clashes.addAll([for (final c in j['clash'] as List? ?? const []) Clash.from(c as Map)]);
     compared.addAll((j['same'] as Map? ?? {}).cast());
+    ahead.addAll((j['ahead'] as Map? ?? {}).cast());
     mended.addAll((j['mend'] as Map? ?? {}).cast());
     told.addAll((j['told'] as Map? ?? {}).cast());
     language = '${j['lang'] ?? 'auto'}';
@@ -729,19 +749,30 @@ class Family extends ChangeNotifier {
   double pace = 1;
 
   Future<Map> _ask(String op, Map p, {Identity? as}) async {
-    final who = as ?? me, text = jsonEncode(p), epoch = _epoch;
-    var busy = 0;
+    if (op != 'pull') _dirty = true;
+    final who = as ?? me, text = jsonEncode(p), epoch = _epoch, twice = const {'pull', 'push', 'snapshot', 'env.ack', 'slot.get'}.contains(op);
+    var busy = 0, cut = false;
     for (var again = 0;; again++) {
       final t = DateTime.now().millisecondsSinceEpoch ~/ 1000 + shift, n = newId();
       final open = op.startsWith('slot.');
-      final (code, r) = await post({
-        'op': op, 'p': text,
-        if (!open) ...{'d': who.id, 't': t, 'n': n, 's': await who.sign('KJTFA1\n$op\n${who.id}\n$t\n$n\n$text')},
-      });
+      late final int code;
+      late final Map r;
+      try {
+        (code, r) = await post({
+          'op': op, 'p': text,
+          if (!open) ...{'d': who.id, 't': t, 'n': n, 's': await who.sign('KJTFA1\n$op\n${who.id}\n$t\n$n\n$text')},
+        });
+      } on IOException {
+        // The kept connection was closed in the meantime: once more with a new one.
+        if (!twice || cut || epoch != _epoch) rethrow;
+        cut = true;
+        again--;
+        continue;
+      }
       if (epoch != _epoch) throw const SyncError(0, 'stopped');
       if (code == 200 && r['ok'] == true) return r;
       // The web host is overloaded for a moment. These questions can be asked twice without harm.
-      if (code >= 500 && busy < 3 && const {'pull', 'push', 'snapshot', 'env.ack', 'slot.get'}.contains(op)) {
+      if (code >= 500 && busy < 3 && twice) {
         await Future<void>.delayed(Duration(milliseconds: const [700, 2000, 5000][busy++]) * pace);
         if (epoch != _epoch) throw const SyncError(0, 'stopped');
         continue;
@@ -802,7 +833,7 @@ class Family extends ChangeNotifier {
   }
 
   /// False when it has to wait for a key.
-  Future<bool> _take(String box, String id, String blob, {bool inOrder = false}) async {
+  Future<bool> _take(String box, String id, String blob, {bool inOrder = false, int seq = 0, bool tell = false}) async {
     final j = await _open(box, 'entry', blob);
     if (j == null) return false;
     final o = j['o'], b = boxes[box];
@@ -825,8 +856,10 @@ class Family extends ChangeNotifier {
         continue;
       }
       _seen('${ok['t']}');
-      if (d != me.id && parent) _clash(b, ok);
+      if (d != me.id && parent) _clash(b, ok, seq);
+      final had = b.items[ok['i']], was = had != null && !had.gone;
       b.apply(ok);
+      if (tell && !was && d != me.id) _note0(b, '${ok['i']}', d);
     }
     return true;
   }
@@ -834,15 +867,16 @@ class Family extends ChangeNotifier {
   static const _words = {'title', 'qty', 'time', 'end', 'day', 'due', 'place', 'why', 'shop', 'who', 'addr', 'phone', 'name', 'bday', 'nday'};
 
   /// Something here that was not sent yet, and the same from another phone: both are kept, the older one to choose from.
-  void _clash(Box b, Op op) {
-    final i = b.items[op['i']], f = op['f'] as Map, mine = outbox[b.id];
+  void _clash(Box b, Op op, int seq) {
+    // Of two that were sent at the same moment only the second one asks.
+    final i = b.items[op['i']], f = op['f'] as Map, mine = [for (final e in outbox[b.id] ?? const []) e['o'] as List, for (final (n, o) in _sent[b.id] ?? const <(int, List)>[]) if (n > seq) o];
     // The copy of a plan in a child's box follows the plan itself.
-    if (i == null || i.gone || mine == null || b.id != mainId && i.kind == 'event') return;
+    if (i == null || i.gone || mine.isEmpty || b.id != mainId && i.kind == 'event') return;
     for (final k in f.keys) {
       final have = i.f[k];
       if (!_words.contains(k) || have == null) continue;
       final same = have.$1 is String && f[k] is String ? (have.$1! as String).toLowerCase() == (f[k] as String).toLowerCase() : _same(have.$1, f[k]);
-      if (same || !mine.any((e) => (e['o'] as List).any((o) => o is Map && o['i'] == i.id && (o['f'] as Map).containsKey(k)))) continue;
+      if (same || !mine.any((e) => e.any((o) => o is Map && o['i'] == i.id && (o['f'] as Map).containsKey(k)))) continue;
       final other = '${op['t']}'.compareTo(have.$2) > 0 ? have.$1 : f[k];
       if (other == null || other == '') continue;
       clashes
@@ -872,7 +906,7 @@ class Family extends ChangeNotifier {
 
   /// Another phone says what it holds. If this one holds something else, it reads everything again and sends what the others lack.
   Future<void> _compare(Box b, Map f) async {
-    if ((outbox[b.id] ?? const []).isNotEmpty || (unread[b.id] ?? const []).isNotEmpty || '${f['n']}' != '${since[b.id] ?? 0}') return;
+    if ((outbox[b.id] ?? const []).isNotEmpty || (unread[b.id] ?? const []).isNotEmpty || (ahead[b.id] ?? 0) > (since[b.id] ?? 0) || '${f['n']}' != '${since[b.id] ?? 0}') return;
     final today = dayKey(DateTime.now());
     if (await _sum(b, '${f['day']}') == f['h']) {
       compared[b.id] = today;
@@ -890,7 +924,7 @@ class Family extends ChangeNotifier {
     final day = dayKey(DateTime.now());
     if (devices.where((d) => !d.b('paper')).length < 2) return;
     for (final b in boxes.values.toList()) {
-      if (told[b.id] == day || !there.contains(b.id) || (outbox[b.id] ?? const []).isNotEmpty || (unread[b.id] ?? const []).isNotEmpty || b.items.isEmpty) continue;
+      if (told[b.id] == day || (ahead[b.id] ?? 0) > (since[b.id] ?? 0) || !there.contains(b.id) || (outbox[b.id] ?? const []).isNotEmpty || (unread[b.id] ?? const []).isNotEmpty || b.items.isEmpty) continue;
       final n = since[b.id] ?? 0, h = await _sum(b, day), id = newId();
       // Something new was written in this moment: another time.
       if ((outbox[b.id] ?? const []).isNotEmpty) continue;
@@ -914,15 +948,20 @@ class Family extends ChangeNotifier {
     }
   }
 
-  Future<void> _takeSnapshot(String box, Map s) async {
+  Future<void> _takeSnapshot(String box, Map s, {bool tell = false}) async {
     final j = await _open(box, 'snapshot', '${s['blob']}'), b = boxes[box];
     if (j == null || b == null) return;
     final o = j['o'], p = trust['${j['d']}'];
     if (o is! String || p == null || !await checkSign(p, 'snapshot\n$box\n$o', '${j['s']}')) return;
+    final had = {for (final i in b.items.values) if (!i.gone) i.id};
     for (final x in jsonDecode(o) as List) {
       final op = (x as Map).cast<String, Object?>();
       _seen('${op['t']}');
       b.apply(op);
+    }
+    if (!tell) return;
+    for (final i in b.items.values.toList()) {
+      if (!had.contains(i.id)) _note0(b, i.id, '');
     }
   }
 
@@ -984,17 +1023,35 @@ class Family extends ChangeNotifier {
   }
 
   /// Brings this phone and the family together. Never throws.
-  Future<void> sync() async {
+  /// Something came in or went out that has to be written down here.
+  bool _dirty = false;
+
+  /// For the quiet looks in between: when the last one ended, how long it took, and how many failed in a row.
+  DateTime lastTry = DateTime(2000);
+  Duration took = Duration.zero;
+  int fails = 0;
+  bool get busy => _busy;
+
+  /// [show]: somebody asked for it and sees that it works. Otherwise nothing on the page moves, unless there is news.
+  Future<void> sync({bool show = true}) async {
     _soon?.cancel();
     if (!shared) return;
     if (_busy) {
       _again = true;
       return;
     }
-    state = SyncState.working;
-    stuck = 0;
-    final epoch = _epoch;
-    notifyListeners();
+    final was = state, epoch = _epoch, begin = DateTime.now();
+    if (show) {
+      state = SyncState.working;
+      notifyListeners();
+    }
+    void failed(SyncState s) {
+      fails++;
+      // One question without an answer is no reason to worry anybody; the next one comes soon.
+      state = show || fails > 1 || was == SyncState.working ? s : was;
+    }
+
+    var fine = false;
     try {
       await _alone(() async {
         do {
@@ -1003,21 +1060,31 @@ class Family extends ChangeNotifier {
         } while (_again);
       });
       state = stuck > 0 ? SyncState.trouble : SyncState.fine;
+      fine = stuck == 0;
+      fails = 0;
       lastGood = DateTime.now();
     } on SyncError catch (e) {
       if (epoch != _epoch && state != SyncState.removed) return;
-      if (state != SyncState.removed) state = e.code == 404 && e.word != 'unknown' ? SyncState.notYet : SyncState.trouble;
+      if (state != SyncState.removed) failed(e.code == 404 && e.word != 'unknown' ? SyncState.notYet : SyncState.trouble);
     } catch (_) {
       if (epoch != _epoch) return;
-      state = SyncState.offline;
+      failed(SyncState.offline);
     }
-    await saveNow();
-    notifyListeners();
-    // It did not work: soon once more, not only after the next change.
-    if (shared && state != SyncState.fine && dir != null) {
+    lastTry = DateTime.now();
+    took = lastTry.difference(begin);
+    final fresh = _dirty;
+    if (fresh || _saving != null) {
+      _dirty = false;
+      await saveNow();
+    }
+    if (show || fresh || state != was) notifyListeners();
+    if (!shared || dir == null) return;
+    // What was changed while this was running goes at once. What did not work is tried again soon.
+    if (fine ? waiting > 0 : true) {
       _soon?.cancel();
-      _soon = Timer(const Duration(seconds: 20), sync);
+      _soon = Timer(fine || _again ? sendAfter : const Duration(seconds: 20), () => sync(show: false));
     }
+    _again = false;
   }
 
   /// Changes that the website did not accept; they stay here.
@@ -1026,7 +1093,71 @@ class Family extends ChangeNotifier {
   /// Changes that are only on this device so far.
   int get waiting => outbox.values.fold(0, (n, l) => n + l.fold(0, (m, e) => m + (e['o'] as List).length));
 
+  /// What others put in since the last look: the box, the thing, and the device it came from.
+  final List<(String, String, String)> added = [];
+
+  /// Called when something is in [added].
+  void Function()? onNews;
+
+  /// Whether this device tells it, and whether Android was asked for that already.
+  bool telling = true, askedTell = false;
+
+  static const _tells = {'event', 'homework', 'ask', 'need', 'buy', 'shop'};
+  void _note0(Box b, String id, String by) {
+    final i = b.items[id];
+    if (i == null || i.gone || !_tells.contains(i.kind) || i.b('done')) return;
+    // A plan that stands in a child's box as well is told once.
+    if (parent && b.id != mainId && i.kind == 'event') return;
+    if (!added.any((a) => a.$1 == b.id && a.$2 == id)) added.add((b.id, id, by));
+  }
+
+  /// What was sent just now, with its number: until the others' changes are read, two changes of the same thing are still noticed.
+  final Map<String, List<(int, List)>> _sent = {};
+
+  /// The highest number that was sent from here. As long as less was read, this phone holds more than the others knew, and is not compared.
+  final Map<String, int> ahead = {};
+
+  /// Sends what was changed here. True when something went out.
+  Future<bool> _send({bool known = false}) async {
+    var out = false;
+    stuck = 0;
+    for (final box in [...outbox.keys]) {
+      if (known && !there.contains(box)) continue;
+      final l = outbox[box]!;
+      while (l.isNotEmpty) {
+        final part = l.take(20).toList();
+        for (final e in part) {
+          e['frozen'] = true;
+        }
+        try {
+          final r = await _ask('push', {'box': box, 'entries': [for (final e in part) {'id': e['id'], 'blob': await _entry(box, '${e['id']}', e['o'] as List)}]}), n = r['seqs'];
+          for (final e in part) {
+            if (n is! Map || n[e['id']] is! int) continue;
+            final m = n[e['id']] as int;
+            (_sent[box] ??= []).add((m, e['o'] as List));
+            if (m > (ahead[box] ?? 0)) ahead[box] = m;
+          }
+          out = true;
+        } on SyncError catch (e) {
+          if (e.word != 'rights') rethrow;
+          // Only when the child really was taken out is there nothing left to send. Otherwise it is kept and tried again.
+          if (!boxes.containsKey(box)) {
+            l.clear();
+          } else {
+            stuck += l.fold(0, (n, e) => n + (e['o'] as List).length);
+          }
+          break;
+        }
+        l.removeRange(0, part.length);
+      }
+      if (l.isEmpty) outbox.remove(box);
+    }
+    return out;
+  }
+
+  /// As few questions as possible, because the website may be slow: a change goes out with the first one, news comes with the second.
   Future<void> _round() async {
+    await _send(known: true);
     await _pull();
     if (parent) {
       for (final k in kids) {
@@ -1043,29 +1174,7 @@ class Family extends ChangeNotifier {
         wantSnap.add(b);
       }
     }
-    for (final box in [...outbox.keys]) {
-      final l = outbox[box]!;
-      while (l.isNotEmpty) {
-        final part = l.take(20).toList();
-        for (final e in part) {
-          e['frozen'] = true;
-        }
-        try {
-          await _ask('push', {'box': box, 'entries': [for (final e in part) {'id': e['id'], 'blob': await _entry(box, '${e['id']}', e['o'] as List)}]});
-        } on SyncError catch (e) {
-          if (e.word != 'rights') rethrow;
-          // Only when the child really was taken out is there nothing left to send. Otherwise it is kept and tried again.
-          if (!boxes.containsKey(box)) {
-            l.clear();
-          } else {
-            stuck += l.fold(0, (n, e) => n + (e['o'] as List).length);
-          }
-          break;
-        }
-        l.removeRange(0, part.length);
-      }
-      if (l.isEmpty) outbox.remove(box);
-    }
+    final more = await _send();
     if (parent) {
       for (final b in boxes.keys) {
         if (there.contains(b) && (since[b] ?? 0) - (snapped[b] ?? 0) > 300) wantSnap.add(b);
@@ -1074,7 +1183,7 @@ class Family extends ChangeNotifier {
         await _snapshot(b);
       }
     }
-    await _pull();
+    if (more) await _pull();
     if (_mend.isNotEmpty) return _mendNow();
     if (parent) await _tell();
   }
@@ -1104,6 +1213,9 @@ class Family extends ChangeNotifier {
   }
 
   Future<void> _pull() async {
+    var news = false;
+    // What is read for the first time is no news: a phone that joins is not told everything.
+    final old = {...since.keys};
     for (var more = true; more;) {
       more = false;
       final r = await _ask('pull', {'since': since});
@@ -1114,16 +1226,17 @@ class Family extends ChangeNotifier {
       final got = (r['boxes'] as Map).cast<String, Object?>();
       // The parents' box first: it holds the keys of the others.
       for (final id in [...got.keys]..sort((a, b) => a == mainId ? -1 : b == mainId ? 1 : a.compareTo(b))) {
-        there.add(id);
+        if (there.add(id)) _dirty = true;
         if (!boxes.containsKey(id)) continue;
         final g = got[id] as Map;
+        if (g['snapshot'] is Map || (g['entries'] as List).isNotEmpty) news = _dirty = true;
         if (g['snapshot'] case final Map s) {
-          await _takeSnapshot(id, s);
+          await _takeSnapshot(id, s, tell: old.contains(id));
           since[id] = snapped[id] = s['upto'] as int;
         }
         final wait = unread.remove(id) ?? [];
         for (final e in [...wait, ...(g['entries'] as List)]) {
-          if (!await _take(id, '${e['id']}', '${e['blob']}', inOrder: e['seq'] is int)) (unread[id] ??= []).add({'id': e['id'], 'blob': e['blob']});
+          if (!await _take(id, '${e['id']}', '${e['blob']}', inOrder: e['seq'] is int, seq: e['seq'] is int ? e['seq'] as int : 0, tell: old.contains(id))) (unread[id] ??= []).add({'id': e['id'], 'blob': e['blob']});
           if (e['seq'] is int) since[id] = e['seq'] as int;
         }
         if (g['more'] == true) more = true;
@@ -1135,11 +1248,14 @@ class Family extends ChangeNotifier {
         }
       }
       if (env.isNotEmpty) {
+        news = true;
         await saveNow();
         await _ask('env.ack', {'upto': env.last['n']});
       }
     }
-    notifyListeners();
+    _sent.clear();
+    if (news) notifyListeners();
+    if (added.isNotEmpty) onNews?.call();
   }
 
   void _addDevice(Identity? i, String id, String pub, String xpub, String name, {String forKid = '', bool paper = false}) => put(
@@ -1400,7 +1516,8 @@ class Family extends ChangeNotifier {
   void _localOnly() {
     shared = false;
     state = SyncState.off;
-    for (final m in [since, snapped, outbox, unread, compared, mended, told]) {
+    _sent.clear();
+    for (final m in [since, snapped, outbox, unread, compared, mended, told, ahead]) {
       m.clear();
     }
     clashes.clear();

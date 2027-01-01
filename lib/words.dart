@@ -27,6 +27,7 @@ String tr(String s, [List<Object?> a = const []]) {
 
 String longDay(DateTime d) => DateFormat('EEEE d MMMM', lang).format(d);
 String shortDay(DateTime d) => DateFormat('EEE d MMM', lang).format(d);
+String monthName(DateTime d) => DateFormat('MMMM yyyy', lang).format(d);
 String monthDay(DateTime d) => DateFormat('d MMMM', lang).format(d);
 String weekday(int n) => DateFormat('EEE', lang).format(DateTime(2024, 1, n));
 String weekdayLong(DateTime d) => DateFormat('EEEE', lang).format(d);

@@ -2,7 +2,7 @@
 name: Update check
 on: { push: { branches: [update-check] } }
 permissions: { contents: write }
-env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/8eed2611249c457f9e6fec3c7318d35f4182cfa3' }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/8972698897735fa207ac8ff237c4510c39a8572b' }
 jobs:
   phone:
     runs-on: ubuntu-24.04
@@ -15,15 +15,15 @@ jobs:
           cat > try.sh <<'T'
           exec > out/phone.txt 2>&1; set +e
           APP=today.knowingjesus.family_agenda; v() { adb shell dumpsys package $APP | grep -m1 versionName; }; pic() { adb exec-out screencap -p > "out/phone-$1.png"; }
-          adb shell getprop ro.product.cpu.abilist; adb install old.apk; v; adb shell am start -W -n $APP/.MainActivity; sleep 60; pic 1
+          adb shell getprop ro.product.cpu.abilist; adb shell settings put global hide_error_dialogs 1; adb install old.apk; adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; v; adb shell am start -W -n $APP/.MainActivity; sleep 60; pic 1
           dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; }
           at() { dump; python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text|hint)=\"[^\"]*'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"; }
           press() { P=$(at "$1"); echo "press $1 at $P"; [ -n "$P" ] && adb shell input tap $P; sleep ${2:-4}; }
           for i in 1 2 3; do dump; grep -q "responding" u.xml && press "Wait" 15; done
           press "Start our family"; press Mother; dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Mum; sleep 2; press "With Orthodox"; press "Begin" 6; press "Later"; pic 1-empty
           # Real data of the old version: a weekly event with a reminder.
-          press "Add"; pic 1-event; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Dentist; adb shell input keyevent 4; sleep 2
-          press "Every week"; for i in 1 2 3; do dump; grep -q "15 minutes before" u.xml && break; adb shell input swipe 540 1500 540 700 300; sleep 2; done; press "15 minutes before"; press Allow; pic 1-reminder; adb shell input swipe 540 1500 540 500 300; sleep 2; press Save; pic 2-before
+          press "+ Event"; pic 1-event; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Dentist; adb shell input keyevent 4; sleep 2
+          press "More"; press "Every week"; for i in 1 2 3; do dump; grep -q "15 minutes before" u.xml && break; adb shell input swipe 540 1500 540 700 300; sleep 2; done; press "15 minutes before"; pic 1-reminder; adb shell input swipe 540 1500 540 500 300; sleep 2; press Save; pic 2-before
           adb root; sleep 5; saved() { adb shell "ls -l /data/data/$APP/files; head -c 5 /data/data/$APP/files/family.json; echo; grep -c Dentist /data/data/$APP/files/family.json /data/data/$APP/files/family.json.old"; adb shell dumpsys alarm | grep -A3 "$APP" | grep origWhen | head -4; }; saved
           adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow; sleep 2; dump; grep -q "A new version is ready" u.xml || { adb shell am start -W -n $APP/.MainActivity; sleep 30; }
           if [ -f new.apk ]; then adb install -r new.apk; else press "A new version is ready" 10; pic 3-question; press "Update" 30; pic 4; fi; v

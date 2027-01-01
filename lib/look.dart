@@ -77,6 +77,9 @@ void say(String s, {Act? undo, (String, VoidCallback)? act}) {
         action: act != null ? SnackBarAction(label: act.$1, onPressed: act.$2) : undo != null && !undo.isEmpty ? SnackBarAction(label: tr('Undo'), onPressed: () => fam.undo(undo)) : null));
 }
 
+/// Something that nobody here did. It waits until a message with "Undo" is gone.
+void tell(String s) => bar.currentState?.showSnackBar(SnackBar(content: Text(s), duration: const Duration(seconds: 6), persist: false, showCloseIcon: true));
+
 /// The picture that belongs to a name: a ready-made thing, or something typed that holds such a word ("2 brown breads").
 String? pictureOf(String title) {
   if (fam.parent) {

@@ -27,9 +27,20 @@ class MainActivity : FlutterActivity() {
     private var bytes: ByteArray? = null
     private var asking: MethodChannel.Result? = null
 
+    override fun onCreate(saved: Bundle?) {
+        News.stop()
+        super.onCreate(saved)
+    }
+
+    override fun cleanUpFlutterEngine(engine: FlutterEngine) {
+        line = null
+        super.cleanUpFlutterEngine(engine)
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "today.knowingjesus/agenda").setMethodCallHandler { call, result ->
+        line = MethodChannel(engine.dartExecutor.binaryMessenger, "today.knowingjesus/agenda")
+        line!!.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     "print" -> {
@@ -76,17 +87,15 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(true)
                     }
-                    "remind" -> {
-                        Reminders.keep(this, call.arguments as String)
-                        result.success(true)
+                    "watch" -> {
+                        News.watch(this, call.arguments == true)
+                        result.success(null)
                     }
-                    "wrap" -> result.success(Chip.wrap(call.arguments as String))
-                    "unwrap" -> result.success(Chip.unwrap(call.arguments as String))
                     "install" -> {
                         install(File(call.arguments as String))
                         result.success(null)
                     }
-                    else -> result.notImplemented()
+                    else -> if (!News.shared(this, call, result)) result.notImplemented()
                 }
             } catch (e: Exception) {
                 if (call.method == "save") saving = null
@@ -183,6 +192,8 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        /** The way to the open app. */
+        var line: MethodChannel? = null
         private const val SAVE = 7
         private const val ASK = 8
         private const val INSTALL = "today.knowingjesus.family_agenda.INSTALL"

@@ -6,6 +6,7 @@ import '../lists.dart';
 import '../look.dart';
 import '../names.dart';
 import '../words.dart';
+import 'paper.dart';
 import 'places.dart';
 import 'shopping.dart';
 import 'today.dart';
@@ -23,7 +24,7 @@ class HomePage extends Screen {
     final got = [for (final (_, l) in lists) for (final i in l) if (i.b('cart')) i];
     final l = fam.needs(), late = [for (final n in l) if (n.s('due').isNotEmpty && n.s('due').compareTo(today) <= 0) n], rest = [for (final n in l) if (!late.contains(n)) n];
     final done = fam.needs(done: true).where((n) => n.s('when').compareTo(dayKey(plus(now, -60))) > 0).toList()..sort((a, b) => b.s('when').compareTo(a.s('when')));
-    return Page1(tr('Home'), actions: [BarIcon(Icons.place_outlined, tr('Places'), () => open(context, const Places())), const WhoDot()],
+    return Page1(tr('Home'), actions: [BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'shop'))), BarIcon(Icons.place_outlined, tr('Places'), () => open(context, const Places())), const WhoDot()],
         bottom: got.isEmpty ? null : Big(tr('Finished: {0}', [got.length]), () => say(tr('Finished!'), undo: fam.finishShopping(got, now)), height: 62), [
       const SyncLine(),
       if (late.isNotEmpty) ...[Head(tr('Due today or earlier'), pic: pic('Hardware shop')), Few(2, [for (final n in late) Rows([NeedLine(n)])], (n) => tr('{0} more', [n]))],

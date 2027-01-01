@@ -8,6 +8,7 @@ import '../names.dart';
 import '../words.dart';
 import 'child.dart';
 import 'gifts.dart';
+import 'paper.dart';
 import 'settings.dart';
 import 'today.dart';
 import 'who.dart';
@@ -17,7 +18,7 @@ class Kids extends Screen {
   @override
   Widget view(BuildContext context) {
     final now = clock();
-    return Page1(tr('Kids'), actions: [BarIcon(Icons.person_add_alt, tr('Add a child'), () => addChild(context)), const WhoDot()], [
+    return Page1(tr('Kids'), actions: [if (fam.kids.isNotEmpty) BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'routine'))), BarIcon(Icons.person_add_alt, tr('Add a child'), () => addChild(context)), const WhoDot()], [
       const SyncLine(),
       if (fam.kids.isEmpty) ...[Empty(tr('No children yet.')), Big.green(tr('Add a child'), () => addChild(context), icon: Icons.add)],
       for (final k in fam.kids) _card(context, k, now),
@@ -138,6 +139,7 @@ class KidPage extends Screen {
     final now = clock(), work = b.of('homework').where((h) => !h.b('done') || h.s('due').compareTo(dayKey(plus(now, -7))) >= 0).toList()..sort((x, y) => '${x.b('done')}${x.s('due')}'.compareTo('${y.b('done')}${y.s('due')}'));
     final stars = fam.starsOf(b), deeds = deedsOf(b, now);
     return Page1(k.s('name'), actions: [
+      BarIcon(Icons.print_outlined, tr('Print'), () => open(context, PaperPage(what: 'child', kid: k.id))),
       BarIcon(Icons.edit_outlined, tr('Change'), () => editPerson(context, p: k)),
     ], bottom: Big.green(tr('Open the page of {0}', [k.s('name')]), () => toChild(context, k), icon: Icons.child_care), [
       for (final a in fam.asksOf(b)) AskCard(k, a),

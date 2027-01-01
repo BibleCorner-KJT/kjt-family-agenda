@@ -9,6 +9,8 @@ import 'package:family_agenda/day.dart';
 import 'package:family_agenda/family.dart';
 import 'package:family_agenda/lists.dart';
 import 'package:family_agenda/locks.dart';
+import 'package:family_agenda/look.dart';
+import 'package:family_agenda/news.dart';
 import 'package:family_agenda/update.dart';
 import 'package:family_agenda/vault.dart';
 import 'package:family_agenda/names.dart';
@@ -497,7 +499,7 @@ void main() {
           return r;
         };
     Future<Family> phone(String n) async {
-      final f = Family(await Directory('${tmp.path}/$n').create(), post: post());
+      final f = Family(await Directory('${tmp.path}/$n').create(), post: post())..sendAfter = const Duration(hours: 1);
       await f.load();
       return f;
     }
@@ -732,6 +734,112 @@ void main() {
       await mum.sync();
       await tab.sync();
       expect(everythingIn(tab), everythingIn(mum));
+    }, timeout: const Timeout(Duration(minutes: 5)));
+
+    test('a change goes out with one question, and one that is made meanwhile does not wait', () async {
+      final ops = <String>[];
+      void Function()? during;
+      Post slow() => (b) async {
+            ops.add('${b['op']}');
+            final d = during;
+            during = null;
+            d?.call();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+            return postTo(url, b);
+          };
+      Future<Family> one(String n) async {
+        final f = Family(await Directory('${tmp.path}/$n').create(), post: slow())..sendAfter = const Duration(milliseconds: 100);
+        await f.load();
+        return f;
+      }
+
+      final mum = await one('m9');
+      await mum.start(christian: false);
+      await mum.turnOn('m');
+      final dad = await one('d9'), c = randomBytes(20);
+      await dad.offer(c);
+      await mum.welcome(c, name: 'd');
+      await dad.letIn(c);
+      for (var i = 0; i < 3; i++) {
+        await mum.sync();
+        await dad.sync();
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+      ops.clear();
+      await dad.sync(show: false);
+      expect(ops, ['pull'], reason: 'nothing new: one question');
+      ops.clear();
+      late String late;
+      during = () => late = mum.put(mum.mainId, 'need', {'title': 'Second', 'due': ''});
+      final a = mum.put(mum.mainId, 'need', {'title': 'First', 'due': ''});
+      mum.changed();
+      // Nobody presses anything.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(ops.first, 'push');
+      await Future<void>.delayed(const Duration(seconds: 3));
+      expect((ops.length <= 4, mum.waiting, mum.state), (true, 0, SyncState.fine), reason: '$ops');
+      await dad.sync(show: false);
+      expect((dad.main.items[a]?.s('title'), dad.main.items[late]?.s('title')), ('First', 'Second'));
+      mum.dispose();
+      dad.dispose();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('everything that is added reaches the others, and they are told', () async {
+      final mum = await phone('m10');
+      await mum.start(christian: true);
+      final k = mum.savePerson({'name': 'Kim', 'child': true}), kb = mum.boxOf(mum.person(k)!)!.id;
+      mum.put(mum.mainId, 'need', {'title': 'Was there before', 'due': ''});
+      await mum.turnOn('m');
+      final dad = await phone('d10'), kim = await phone('k10'), c = randomBytes(20), c2 = randomBytes(20);
+      final told = <String>[];
+      dad.onNews = () {
+        fam = dad;
+        final n = takeNews(DateTime(2027, 2, 10, 8));
+        if (n != null) told.addAll([n.$1, ...n.$2.split('\n')]);
+      };
+      await dad.offer(c);
+      await mum.welcome(c, name: 'Phone of Dad');
+      await dad.letIn(c);
+      await kim.offer(c2);
+      await mum.welcome(c2, name: 'Phone of Kim', kid: k);
+      await kim.letIn(c2);
+      await mum.sync();
+      await dad.sync();
+      expect(told, isEmpty, reason: 'a phone that joins is not told what was there');
+      // A shop, a cut of meat, a product, a thing of their own with its picture, a place, a plan, homework, something to fix.
+      final box = mum.mainId, shop = mum.put(box, 'shop', {'title': 'Butcher of the square', 'g': '', 'kinds': ['butcher'], 'addr': 'Main street 1'});
+      for (final (t, s) in [('Lamb chops', shop), ('Milk', ''), ('Grandma’s special flour', '')]) {
+        mum.put(box, 'buy', {'title': t, 'shop': s, 'qty': '2', 'cart': false, 'until': '', 'every': 0, 'x': false});
+      }
+      mum.put(box, 'pic', {'p': 'flour'}, id: 'pic:grandma’s special flour');
+      mum.saveEvent({'title': 'Dentist', 'day': '2027-02-11', 'time': '15:30', 'who': <String>[]});
+      mum.saveEvent({'title': 'Long ago', 'day': '2026-02-11', 'who': <String>[]});
+      mum.put(kb, 'homework', {'title': 'Maths', 'due': '2027-02-11'});
+      mum.put(kb, 'task', {'title': 'Make the bed', 'group': 'morning', 'days': 127});
+      mum.put(box, 'need', {'title': 'Tap drips', 'type': 'broken', 'due': '', 'done': false});
+      mum.saveSettings({'school': 31});
+      await mum.sync();
+      await dad.sync(show: false);
+      expect(everythingIn(dad), everythingIn(mum));
+      expect(told.first, 'New from m');
+      final t = told.join(' | ');
+      for (final w in ['Butcher of the square', 'Lamb chops', 'Milk', 'Grandma’s special flour', 'Dentist', '15:30', 'Kim: Maths', 'Tap drips']) {
+        expect(t, contains(w));
+      }
+      for (final w in ['Long ago', 'bed', 'Was there before']) {
+        expect(t, isNot(contains(w)));
+      }
+      // Nobody is told what he did himself, and nothing twice.
+      told.clear();
+      dad.put(box, 'need', {'title': 'Mine', 'due': '', 'done': false});
+      await dad.sync();
+      await dad.sync();
+      expect(told, isEmpty);
+      await kim.sync();
+      kim.put(kb, 'ask', {'text': 'Glue stick', 'day': '2027-02-10'});
+      await kim.sync();
+      await dad.sync();
+      expect(told, ['New from Phone of Kim', 'Kim asks: Glue stick']);
     }, timeout: const Timeout(Duration(minutes: 5)));
 
     test('changed on two phones: the newest stands, the other can come back; deleted stays deleted', () async {

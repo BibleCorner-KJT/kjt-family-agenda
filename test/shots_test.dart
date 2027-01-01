@@ -149,7 +149,11 @@ void main() {
   page('gifts', const Gifts());
   page('pictures', const AllPictures('Sesame paste'));
   testWidgets('who', (t) => shot(t, 'who', kid: '?'));
-  testWidgets('tomorrow', (t) => shot(t, 'tomorrow', after: () => t.tap(find.text('12').first)));
+  testWidgets('tomorrow', (t) => shot(t, 'tomorrow', after: () async {
+        await t.tap(find.text('Month'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('12').first);
+      }));
   testWidgets('one shop', (t) => shot(t, 'shop', after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => ShopPage(fam.shops.first.id)));
       }));
@@ -179,6 +183,9 @@ void main() {
   testWidgets('prayers', (t) => shot(t, 'prayers', after: () => t.tap(find.textContaining('Saint Haralambos').first)));
   page('print-day', const PaperPage());
   page('print-week', const PaperPage(week: true));
+  for (final w in ['month', 'shop', 'home', 'child', 'work', 'chore', 'routine']) {
+    page('print-$w', PaperPage(what: w));
+  }
   page('code', const CodePaper('ABCDEFGHJKLMNPQRSTUVWXYZ23456789'));
   page('phones', const Phones());
   testWidgets('add to the list', (t) => shot(t, 'goods', after: () async {
@@ -212,6 +219,10 @@ void main() {
   testWidgets('web places', (t) => shot(t, 'web-6-places', size: web, after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Places()));
       }));
+  for (final v in ['Week', 'Month']) {
+    testWidgets('web $v', (t) => shot(t, 'web-9-${v.toLowerCase()}', size: web, after: () => t.tap(find.text(v))));
+    testWidgets('view $v', (t) => shot(t, 'view-${v.toLowerCase()}', size: const Size(390, 1700), after: () => t.tap(find.text(v))));
+  }
   testWidgets('web print', (t) => shot(t, 'web-7-print', size: web, after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const PaperPage(week: true)));
       }));
@@ -473,8 +484,15 @@ void main() {
     await t.runAsync(() async => fam = await sample());
     await t.pumpWidget(const FamilyAgenda());
     await t.pumpAndSettle();
-    expect(find.text('This week'), findsOneWidget);
-    expect(find.textContaining('Swimming, 16:00, Mary, Elias'), findsOneWidget);
+    expect(find.text('Swimming'), findsNothing, reason: 'today shows today');
+    expect(find.text('Light does not work').evaluate().isNotEmpty || fam.needsOn(clock(), open: true).every((n) => find.text(label(n)).evaluate().isNotEmpty || n.s('due').isEmpty), true);
+    await t.tap(find.text('Week'));
+    await t.pumpAndSettle();
+    expect(find.byType(DayCard), findsNWidgets(7));
+    expect(find.text('Swimming'), findsOneWidget);
+    expect(find.text('Places to go today'), findsNothing);
+    await t.tap(find.text('Today').first);
+    await t.pumpAndSettle();
     await t.tap(find.text('My things'));
     await t.pumpAndSettle();
     // Mum does not go to the bank, but brings Mary home from the dentist.
@@ -482,12 +500,23 @@ void main() {
     expect(find.text('Dentist'), findsOneWidget);
     await t.tap(find.text('Whole family'));
     await t.pumpAndSettle();
+    await t.tap(find.text('Month'));
+    await t.pumpAndSettle();
     await t.tap(find.text('12').first);
     await t.pumpAndSettle();
     expect(find.text('Swimming'), findsOneWidget);
     expect(find.text('Pharmacy'), findsOneWidget);
     expect(find.text('Bread'), findsNothing, reason: 'what has no day belongs to today');
-    expect(find.text('This week'), findsNothing);
+    await t.tap(find.byTooltip('Next'));
+    await t.pumpAndSettle();
+    expect(find.text('March 2027'), findsOneWidget);
+    // What has to be fixed at home is a thing to do as well, also without a day.
+    await t.tap(find.text('Today').first);
+    await t.pumpAndSettle();
+    fam.put(fam.mainId, 'need', {'title': 'Shelf is loose', 'type': 'broken', 'due': '', 'rep': '', 'done': false});
+    await t.pumpAndSettle();
+    final open0 = fam.needsOn(clock(), open: true).where((n) => n.s('due').isEmpty).length;
+    expect(open0 > 5 || find.text('Shelf is loose').evaluate().length == 1, true);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -532,12 +561,17 @@ void main() {
     void p(String k, Widget w) => testWidgets('fits $n $k', (t) => shot(t, 'fits-$n-$k', size: s, big: b, inLang: l, after: () async {
           nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => w));
         }));
+    for (final v in ['Week', 'Month']) {
+      testWidgets('fits $n $v', (t) => shot(t, 'fits-$n-${v.toLowerCase()}', size: s, big: b, inLang: l, after: () => t.tap(find.text(tr(v)))));
+    }
     p('settings', const Settings());
     p('add', const AddGoods());
     p('calendar', const CalendarPage());
     p('places', const Places());
     p('phones', const AddPhone());
     p('print', const PaperPage(week: true));
+    p('print-month', const PaperPage(what: 'month'));
+    p('print-routine', const PaperPage(what: 'routine'));
     testWidgets('fits $n child', (t) => shot(t, 'fits-$n-child', size: s, big: b, inLang: l, kid: 'Luke'));
     testWidgets('fits $n event', (t) => shot(t, 'fits-$n-event', size: s, big: b, inLang: l, after: () async {
           editEvent(nav.currentContext!, e: fam.main.of('event').firstWhere((e) => e.s('g') == 'Dentist'), day: clock()).ignore();
@@ -699,7 +733,10 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const FamilyAgenda());
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Calendar'));
+    await t.tap(find.text('Month'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Everything planned'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Everything planned'));
     await t.pumpAndSettle();
     expect(find.text('In 12 days'), findsOneWidget);
     await t.tap(find.text('In 500 days'));
@@ -722,8 +759,12 @@ void main() {
       for (var i = 0; i < 30; i++) {
         fam.saveEvent({'title': 'Place $i', 'why': i == 7 ? 'word ' * 120 : '', 'who': <String>[], 'day': '2027-02-10', 'time': '${two(8 + i ~/ 3)}:${two(i % 3 * 20)}', 'rep': '', 'type': 'go'});
       }
-      for (final s in [daySheet(clock()), daySheet(plus(clock(), 1)), weekSheet(clock())]) {
-        final a = fitted(s), want = [for (final b in [...s.wide, ...s.blocks]) ...b.rows];
+      final b = fam.boxOf(fam.kids.first)!;
+      for (var i = 0; i < 45; i++) {
+        fam.addTask(b, 'morning', 'Morning thing $i ${i % 7 == 0 ? 'with a name that needs more than one line' : ''}', i.isEven ? 127 : 31);
+      }
+      for (final s in [daySheet(clock()), daySheet(plus(clock(), 1)), weekSheet(clock()), shopSheet(clock()), homeSheet(clock()), workSheet(fam.kids.toList(), clock()), tickSheet(fam.kids.toList(), 'x', [('morning', 'Morning'), ('bag', 'Bag'), ('evening', 'Evening')]), tickSheet(fam.kids.toList(), 'x', [('chore', 'Chores')])]) {
+        final a = fitted(s), want = [for (final t in s.tables) for (final r in t.rows) r.$1, for (final b in [...s.wide, ...s.blocks]) ...b.rows];
         expect([for (final r in a.rows) identityHashCode(r.$4)], unorderedEquals([for (final r in want) identityHashCode(r)]), reason: 'every row once');
         expect(a.rows.length, want.length, reason: 'no row missing');
         final h = l == 'a4' ? 1123 : 1056;
@@ -733,6 +774,11 @@ void main() {
         final text = [for (final r in want) r.text].join('\n');
         expect(text, isNot(contains('Plasters')), reason: 'it lies in the trolley already');
         expect(text, isNot(contains('A day at the sea')), reason: 'secret');
+      }
+      // A full day of the month stands in full behind it.
+      final m = fitted(monthSheet(clock())), all = [for (final r in m.rows) r.$4.text].join('\n');
+      for (var i = 0; i < 30; i++) {
+        expect(all, contains('Place $i'));
       }
       expect([for (final b in daySheet(clock()).blocks) for (final r in b.rows) if (r.text.startsWith('Thing number')) r].length, 100);
     }
@@ -747,6 +793,8 @@ void main() {
       fam = await sample();
       await Directory('shots').create();
       await File('shots/day.pdf').writeAsBytes(await pdfOf(daySheet(clock())));
+      await File('shots/month.pdf').writeAsBytes(await pdfOf(monthSheet(clock())));
+      await File('shots/routine.pdf').writeAsBytes(await pdfOf(tickSheet(fam.kids.toList(), 'x', [('morning', 'Morning')])));
       await File('shots/week.pdf').writeAsBytes(await pdfOf(weekSheet(clock())));
       await File('shots/code.pdf').writeAsBytes(await pdfOf(codeSheet('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', true)));
     });

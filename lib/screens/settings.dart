@@ -21,7 +21,8 @@ import 'today.dart' show open;
 String stateText() => switch (fam.state) {
       SyncState.off => tr('Only on this device'),
       SyncState.working => tr('Syncing …'),
-      SyncState.fine => tr('All phones are up to date'),
+      // True only when nothing waits here any more.
+      SyncState.fine => fam.waiting > 0 ? tr('Syncing …') : tr('All phones are up to date'),
       SyncState.offline => tr('Saved here. Waiting for internet'),
       SyncState.notYet => tr('The website does not answer yet. Nothing is lost.'),
       SyncState.removed => tr('This phone was taken out of the family'),
@@ -113,6 +114,12 @@ class Settings extends Screen {
             fam.changed();
           }),
         ],
+        if (fam.shared)
+          toggle(tr('Tell me what others add'), Device.canRemind ? tr('Appointments, homework, things to buy or to do. With the app closed it can take half an hour or longer.') : tr('Appointments, homework, things to buy or to do. Only while the app runs.'), fam.telling, (v) {
+            fam.telling = v;
+            fam.askedTell = false;
+            fam.changed();
+          }),
         if (!Platform.isLinux)
           toggle(Platform.isMacOS ? tr('Tell me about new versions') : tr('New versions by themselves'), tr('Only the public page of the app is asked'), fam.autoUpdate, (v) {
             fam.autoUpdate = v;
