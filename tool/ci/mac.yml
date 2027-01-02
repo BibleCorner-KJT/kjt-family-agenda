@@ -1,0 +1,44 @@
+# The Mac app, built and tried on a Mac; results in the branch "mac-log". Push to "mac" to start.
+# Mac time counts ten times for a private project, so everything happens in one go.
+name: Mac
+on: { push: { branches: [mac] } }
+permissions: { contents: write }
+concurrency: { group: mac, cancel-in-progress: true }
+env: { FLUTTER_VERSION: '3.47.9' }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"; mkdir -p out; xcodebuild -version > out/result.txt
+      - name: Build
+        run: |
+          set +e
+          V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
+          tool/prepare_mac.sh > out/prepare.txt 2>&1 || { echo "prepare failed" >> out/result.txt; tail -30 out/prepare.txt; exit 1; }
+          flutter build macos --release > out/build-mac.txt 2>&1; echo "mac build $?" >> out/result.txt
+          A=build/macos/Build/Products/Release/FamilyAgenda.app
+          plutil -p $A/Contents/Info.plist > out/info-mac.txt; lipo -archs $A/Contents/MacOS/FamilyAgenda >> out/result.txt
+          codesign --verify --deep --strict $A && echo "seal ok" >> out/result.txt; codesign -d --entitlements - $A > out/allowed.txt 2>&1
+          grep -q get-task-allow out/allowed.txt && echo "a debugger could look inside" >> out/result.txt
+          mkdir dmg; ditto $A "dmg/KJT Family Agenda.app"; ln -s /Applications dmg/Applications
+          for n in 1 2 3; do hdiutil create -quiet -volname "KJT Family Agenda" -srcfolder dmg -ov -format UDZO "kjt-family-agenda-mac-$V.dmg" && break; sleep 5; done
+          ls -la *.dmg >> out/result.txt; cp *.dmg out/; true
+      - name: Try the Mac app
+        run: |
+          set +e
+          hdiutil attach -quiet -mountpoint /tmp/kjt *.dmg; ditto "/tmp/kjt/KJT Family Agenda.app" "/tmp/KJT Family Agenda.app"; hdiutil detach -quiet /tmp/kjt
+          open "/tmp/KJT Family Agenda.app"; sleep 12; screencapture -x out/mac-0-opened.png
+          pgrep -x FamilyAgenda > /dev/null && echo "mac opened" >> out/result.txt || echo "mac did NOT open" >> out/result.txt; pkill -x FamilyAgenda; sleep 2
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; mkdir -p integration_test; cp platform/try/app_test.dart integration_test/; touch out/test-mac.txt
+          (tail -f out/test-mac.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); osascript -e 'tell application "FamilyAgenda" to activate' > /dev/null 2>&1; sleep 1; screencapture -x "out/mac-$N.png";; esac; done) &
+          flutter test integration_test/app_test.dart -d macos --reporter expanded > out/test-mac.txt 2>&1 & T=$!
+          (sleep 600; kill $T) > /dev/null 2>&1 &
+          wait $T; echo "mac test $?" >> out/result.txt; cat out/result.txt
+      - if: always()
+        run: |
+          cd out && git init -q -b mac-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-log
