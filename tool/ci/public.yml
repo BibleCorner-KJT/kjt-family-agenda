@@ -1,0 +1,30 @@
+# Installs the published app from the public addresses, as a family would. Push to "public-check". Result: branch "public-log".
+name: Public check
+on: { push: { branches: [public-check] } }
+permissions: { contents: write }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/a4ee995ff2a7a27936b082c1768bda7bd4fd3b4a' }
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          mkdir out; exec > out/log.txt 2>&1
+          sudo apt-get update -q > /dev/null; sudo apt-get install -qy flatpak xvfb imagemagick dbus-x11 > /dev/null; sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          B=https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases
+          curl -sS $B/latest.json -o l.json
+          python3 - <<'P'
+          import json,hashlib,urllib.request
+          j=json.load(open('l.json'))
+          for n,x in (('android',j['android']),('pc',j['linux']['x86_64']),('arm',j['linux']['aarch64'])):
+              b=urllib.request.urlopen(x['url']).read();print(n,len(b),hashlib.sha256(b).hexdigest()==x['sha256']);open(n,'wb').write(b)
+          P
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs android | head -3
+          export XDG_RUNTIME_DIR=/tmp/run; mkdir -p -m 700 $XDG_RUNTIME_DIR
+          echo "== install command"; flatpak install --user -y https://biblecorner-kjt.github.io/kjt-family-agenda/kjt-family-agenda.flatpakref | tail -4; echo "result ${PIPESTATUS[0]}"
+          flatpak info --user today.knowingjesus.FamilyAgenda; flatpak remotes --user -d
+          export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1400x900x24 & sleep 2
+          timeout 40 dbus-run-session -- flatpak run today.knowingjesus.FamilyAgenda & sleep 20; import -window root out/linux.png
+          echo "== from the old single file to the new version"; flatpak uninstall --user -y today.knowingjesus.FamilyAgenda; curl -sSfo old.flatpak $OLD/KJT-Family-Agenda-linux.flatpak; flatpak install --user -y ./old.flatpak 2>&1 | tail -3; flatpak info --user today.knowingjesus.FamilyAgenda | grep Version; flatpak update --user -y | tail -3; flatpak info --user today.knowingjesus.FamilyAgenda | grep Version
+      - if: always()
+        run: |
+          cd out; git init -q -b public-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Public check ${{ github.sha }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" public-log
