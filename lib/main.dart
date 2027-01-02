@@ -29,7 +29,11 @@ import 'words.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Noto Emoji'], await rootBundle.loadString('assets/pics/LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks(['KJT Family Agenda'], await rootBundle.loadString('LICENSE'));
+    final apache = await rootBundle.loadString('assets/pics/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Noto Emoji'], apache);
+    yield LicenseEntryWithLineBreaks(const ['AndroidX', 'CameraX', 'Kotlin', 'Guava', 'ReLinker', 'Material Icons'], apache.substring(apache.indexOf('Apache License\n')));
+    yield LicenseEntryWithLineBreaks(const ['libyuv'], await rootBundle.loadString('assets/licences/libyuv.txt'));
     yield LicenseEntryWithLineBreaks(['flag-icons'], await rootBundle.loadString('assets/flags/LICENSE.txt'));
     for (final (f, n) in [('OFL-Nunito', 'Nunito'), ('OFL-NotoSans', 'Noto Sans'), ('OFL-NotoSansArabic', 'Noto Sans Arabic')]) {
       yield LicenseEntryWithLineBreaks([n], await rootBundle.loadString('fonts/$f.txt'));

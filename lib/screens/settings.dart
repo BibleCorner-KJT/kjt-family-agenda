@@ -9,6 +9,7 @@ import '../device.dart';
 import '../family.dart';
 import '../lists.dart' show goods;
 import '../look.dart';
+import '../parts.dart';
 import '../remind.dart';
 import '../themes.dart';
 import '../version.dart';
@@ -143,9 +144,9 @@ class Settings extends Screen {
       Head(tr('About')),
       Rows([
         Line(tr('Private'), sub: tr('No ads, no account, no tracking, no chat. What leaves this device is locked first, and only your family has the keys.'), lead: Icon(Icons.verified_user_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, const Privacy())),
-        Line(tr('Open source'), sub: tr('Everyone may read how this app is made, check it and make it better.'), lead: Icon(Icons.code, color: brand), end: Icon(Icons.open_in_new, color: soft), tap: () => launchUrl(Uri.parse('https://github.com/BibleCorner-KJT/kjt-family-agenda'), mode: LaunchMode.externalApplication)),
+        Line(tr('Open source'), sub: tr('Everyone may read how this app is made, check it and make it better.'), lead: Icon(Icons.code, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, const Licences())),
         Line('KJT Family Agenda™ $appVersion', sub: tr('by Knowing Jesus Today'), lead: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 36)),
-            tap: () => showLicensePage(context: context, applicationName: 'KJT Family Agenda', applicationVersion: appVersion, applicationLegalese: '© 2026-2027 The KJT team, Knowing Jesus Today. Free software under the GNU General Public License, version 2 or later. The name and the icon are not part of it.')),
+            end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, const Licences())),
       ]),
       const SizedBox(height: 10),
       Big.plain(tr('Take the family off this device'), () async {
@@ -254,6 +255,27 @@ class Privacy extends StatelessWidget {
           (Icons.save_outlined, tr('The saved file'), tr('It is locked. Only the code that was printed for it opens it.')),
           (Icons.print_outlined, tr('Printed pages'), tr('Everyone can read them, also as a PDF file. Gift ideas are never printed.')),
         ]) ...[Head(t), Hint(s, icon: i)],
+      ]);
+}
+
+/// The licence of the app, and everything in it that others made.
+class Licences extends StatelessWidget {
+  const Licences({super.key});
+  @override
+  Widget build(BuildContext context) => Page1(tr('Open source'), wheel: false, [
+        Text('KJT Family Agenda™ $appVersion', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        Text('© 2026-2027 The KJT team, Knowing Jesus Today\nGNU GPL 2.0-or-later', style: small, textDirection: TextDirection.ltr),
+        const SizedBox(height: 12),
+        Text(tr('The code is free to use. The KJT names and logos are not.'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Text(tr('Texts, translations, icons, music, pictures and data from others keep their own licences.'), style: const TextStyle(fontSize: 17)),
+        for (final (t, l) in parts) ...[Head(tr(t)), Rows([for (final (n, licence) in l) Line(n, sub: licence == 'Public domain' ? tr(licence) : licence)])],
+        const SizedBox(height: 8),
+        Rows([
+          Line(tr('All licences in full'), lead: Icon(Icons.description_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft),
+              tap: () => showLicensePage(context: context, applicationName: 'KJT Family Agenda', applicationVersion: appVersion, applicationLegalese: '© 2026-2027 The KJT team, Knowing Jesus Today. GNU GPL 2.0-or-later.\n${tr('The code is free to use. The KJT names and logos are not.')}\n${tr('Texts, translations, icons, music, pictures and data from others keep their own licences.')}')),
+          Line(tr('The code'), sub: 'github.com/BibleCorner-KJT/kjt-family-agenda', lead: Icon(Icons.code, color: brand), end: Icon(Icons.open_in_new, color: soft), tap: () => launchUrl(Uri.parse('https://github.com/BibleCorner-KJT/kjt-family-agenda'), mode: LaunchMode.externalApplication)),
+        ]),
       ]);
 }
 

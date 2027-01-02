@@ -291,7 +291,6 @@ class AddGoods extends StatefulWidget {
 }
 
 class _AddGoodsState extends State<AddGoods> with Live {
-  final quick = GlobalKey<QuickAddState>();
   String? openGroup;
 
   @override
@@ -316,7 +315,7 @@ class _AddGoodsState extends State<AddGoods> with Live {
         ]))),
       ),
     ), [
-      QuickAdd(key: quick, shop: any ? (widget.any ? '' : null) : s.id),
+      QuickAdd(shop: any ? (widget.any ? '' : null) : s.id),
       if (any && fam.favs.isNotEmpty) ...[
         Head(tr('Favourite lists')),
         Rows([
@@ -338,7 +337,8 @@ class _AddGoodsState extends State<AddGoods> with Live {
   /// A group: closed it is one line. Open it has a glowing frame, so that the eye finds it again.
   Widget _group(String name, List<String> first, List<(String, List<String>)> parts, Map<String, Item> on, bool open) {
     final all = {for (final (_, l) in parts) ...l}, few = all.length > first.length + 2 && !wide.contains(name);
-    void add(String g) => quick.currentState?.add(tr(g));
+    // Never through the search field: it is gone from memory while it is far above, and then the tap did nothing.
+    void add(String g) => fam.step(() => fam.addToShopping(tr(g), shop: fam.main.items[widget.shop]?.id ?? (widget.any ? '' : null)));
     final line = Line(tr(name), pic: pic(name), sub: open ? '' : [for (final g in all) if (on[g] case final i?) pieces(i.s('qty')) == null ? '${tr(g)} ${i.s('qty')}' : goodName(i)].join(', '), end: Icon(open ? Icons.expand_less : Icons.expand_more, color: brand), tap: () => open ? close(name) : setState(() {
           openGroup = name;
           lost = '';

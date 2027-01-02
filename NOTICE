@@ -8,7 +8,39 @@ License, or (at your option) any later version. It is distributed WITHOUT ANY WA
 If you share this program or a changed version, keep this notice, say what you changed and when,
 and give everybody who receives it the complete source code under the same licence.
 
-The names and the icon are not covered by that licence. See TRADEMARK.md.
-Pictures, typefaces and code by others keep their own licences. They are listed in the app under
-Settings, by Knowing Jesus Today; the pictures are from Noto Emoji (assets/pics/LICENSE.txt), the
-flags from flag-icons (MIT License, assets/flags/LICENSE.txt) and the typefaces are Nunito, Noto Sans and Noto Sans Arabic (SIL Open Font License, in the folder fonts).
+The code is free to use. The KJT names and logos are not. See TRADEMARK.md.
+
+Texts, translations, icons, music, pictures and data from others keep their own licences.
+
+Pictures and letters
+
+- Noto Emoji (Google): Apache License 2.0
+- flag-icons (Panayiotis Lipiridis): MIT License
+- Material Icons (Google): Apache License 2.0
+- Nunito, Noto Sans, Noto Sans Arabic: SIL Open Font License 1.1
+
+Bible verses
+
+- King James Version: Public domain
+- Van Dyck, 1865 (العربية): Public domain
+- Reina-Valera, 1909 (Español): Public domain
+- Louis Segond, 1910 (Français): Public domain
+
+Code in the app
+
+- Flutter, Dart (Google): BSD 3-Clause License
+- camera, file_selector, path_provider, url_launcher, intl, ffi: BSD 3-Clause License
+- cryptography, zxing_lib, charset, clock: Apache License 2.0
+- dbus (Linux): Mozilla Public License 2.0
+- xml, petitparser (Linux): MIT License
+- AndroidX, CameraX, Kotlin, Guava, ReLinker (Android): Apache License 2.0
+- libyuv (Android): BSD 3-Clause License
+- Visual C++ Runtime (Windows): Microsoft Software License Terms
+- Inno Setup (Windows): Inno Setup License
+
+The full texts are in the app: Settings, Open source, All licences in full. In this folder they are in
+assets/pics/LICENSE.txt, assets/flags/LICENSE.txt, assets/licences and fonts.
+
+Code under the Apache License 2.0 goes together with version 3 of the GNU GPL. The finished app files
+contain such code, so they are passed on under version 3, as "any later version" allows. Our own code
+stays under version 2 or any later version.

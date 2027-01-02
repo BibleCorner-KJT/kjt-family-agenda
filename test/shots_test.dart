@@ -9,6 +9,7 @@ import 'package:family_agenda/family.dart';
 import 'package:family_agenda/lists.dart';
 import 'package:family_agenda/locks.dart';
 import 'package:family_agenda/names.dart';
+import 'package:family_agenda/parts.dart';
 import 'package:family_agenda/remind.dart';
 import 'package:family_agenda/look.dart';
 import 'package:family_agenda/main.dart';
@@ -722,6 +723,65 @@ void main() {
         expect(find.text('Arabic breads'), findsOneWidget);
         expect(t.takeException(), isNull);
       }));
+  testWidgets('every ready-made thing can be added from the list and by typing its name', (t) => t.runAsync(() async {
+        final bad = <String>[];
+        for (final l in languages.keys) {
+          fam = await sample();
+          await useLanguage(l);
+          for (final g in {for (final (_, l) in goods) ...l}) {
+            final n = tr(g);
+            if (keyOf(n) != g || splitMany(n).length != 1 || splitQuantity(n) != (n, '') || fam.splitFor(n).$1 != n) bad.add('$l $n');
+            fam.addToShopping(n);
+            if (fam.onList(g) == null) bad.add('$l $n is not on the list');
+          }
+        }
+        await useLanguage('en');
+        expect(bad, isEmpty);
+      }));
+  test('the same list of licences everywhere', () {
+    for (final f in ['README.md', 'NOTICE']) {
+      final text = File(f).readAsStringSync();
+      expect(text, contains('The code is free to use. The KJT names and logos are not.'));
+      expect(text, contains('Texts, translations, icons, music, pictures and data from others keep their own licences.'));
+      for (final (_, l) in parts) {
+        for (final (n, licence) in l) {
+          expect(text, contains('- $n: $licence\n'));
+        }
+      }
+    }
+  });
+  testWidgets('far down the list a tap adds too, on a computer', (t) => shot(t, 'goods-boots', size: const Size(1000, 700), after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AddGoods()));
+        await t.pumpAndSettle();
+        final list = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+        await t.scrollUntilVisible(find.text('Clothes'), 200, scrollable: list);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Clothes'));
+        await t.pumpAndSettle();
+        if (find.text('Boots').evaluate().isEmpty) {
+          await t.scrollUntilVisible(find.textContaining('See all'), 120, scrollable: list);
+          await t.pumpAndSettle();
+          await t.tap(find.textContaining('See all'));
+          await t.pumpAndSettle();
+        }
+        await t.scrollUntilVisible(find.text('Boots'), 120, scrollable: list);
+        // In the middle, not under the name of the group that stays on top.
+        await Scrollable.ensureVisible(t.element(find.text('Boots')), alignment: .5);
+        await t.pumpAndSettle();
+        expect(find.byType(QuickAdd), findsNothing);
+        await t.tap(find.text('Boots'));
+        await t.pumpAndSettle();
+        expect(fam.onList('Boots'), isNotNull);
+        await t.tap(find.byTooltip('One more: Boots'));
+        await t.pumpAndSettle();
+        expect(fam.onList('Boots')!.s('qty'), '2');
+      }));
+  for (final l in ['en', 'ar']) {
+    testWidgets('licences $l', (t) => shot(t, 'licences-$l', size: const Size(390, 1500), inLang: l, after: () async {
+          nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Licences()));
+          await t.pumpAndSettle();
+        }));
+  }
   testWidgets('the name of the open group stays', (t) => shot(t, 'goods-stays', after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AddGoods()));
         await t.pumpAndSettle();

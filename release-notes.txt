@@ -1,1 +1,1 @@
-Clear order in all food groups, and many new foods, sweets, breads, tarts and pies; how many of each with − 1 +; several people and several days a week; faces to choose; electronics, office, work and restaurants; search in places.
+Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences.
