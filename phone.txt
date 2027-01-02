@@ -1,0 +1,88 @@
+x86_64,arm64-v8a
+Performing Streamed Install
+Success
+    versionName=1.6.0
+Starting: Intent { cmp=today.knowingjesus.family_agenda/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: today.knowingjesus.family_agenda/.MainActivity
+TotalTime: 6138
+WaitTime: 6171
+Complete
+press Start our family at 540 1043
+press Mother at 792 540
+press With Orthodox at 540 1112
+press Begin at 540 1375
+press Later at 540 2131
+press Add at 951 1941
+press Appointment or outing at 540 1531
+press More at 540 1889
+press Every week at 435 874
+press 15 minutes before at 665 1797
+press Save at 540 2147
+total 40
+-rw------- 1 u0_a192 u0_a192 780 2027-01-02 14:06 family.json
+-rw------- 1 u0_a192 u0_a192 694 2027-01-02 14:06 family.json.old
+-rw------- 1 u0_a192 u0_a192  98 2027-01-02 14:05 family.key
+-rw------- 1 u0_a192 u0_a192  24 2027-01-02 14:04 profileInstalled
+-rw------- 1 u0_a192 u0_a192   8 2027-01-02 14:04 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+KJTF1
+/data/data/today.knowingjesus.family_agenda/files/family.json:0
+/data/data/today.knowingjesus.family_agenda/files/family.json.old:0
+    RTC_WAKEUP #46: Alarm{b442fce type 0 origWhen 1799484300000 whenElapsed 585681771 today.knowingjesus.family_agenda}
+      type=RTC_WAKEUP origWhen=2027-01-09 08:45:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+    ELAPSED_WAKEUP #47: Alarm{8eb3c85 type 2 origWhen 315360047890 whenElapsed 315360047890 com.google.android.gms}
+Starting: Intent { cmp=today.knowingjesus.family_agenda/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: today.knowingjesus.family_agenda/.MainActivity
+TotalTime: 0
+WaitTime: 7
+Complete
+Performing Streamed Install
+Success
+    versionName=1.6.1
+-- before the first opening
+    RTC_WAKEUP #46: Alarm{b442fce type 0 origWhen 1799484300000 whenElapsed 585681771 today.knowingjesus.family_agenda}
+      type=RTC_WAKEUP origWhen=2027-01-09 08:45:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+    ELAPSED_WAKEUP #47: Alarm{8eb3c85 type 2 origWhen 315360047890 whenElapsed 315360047890 com.google.android.gms}
+Starting: Intent { cmp=today.knowingjesus.family_agenda/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: today.knowingjesus.family_agenda/.MainActivity
+TotalTime: 3502
+WaitTime: 3506
+Complete
+    versionName=1.6.1
+total 40
+-rw------- 1 u0_a192 u0_a192 780 2027-01-02 14:06 family.json
+-rw------- 1 u0_a192 u0_a192 694 2027-01-02 14:06 family.json.old
+-rw------- 1 u0_a192 u0_a192  98 2027-01-02 14:05 family.key
+-rw------- 1 u0_a192 u0_a192  24 2027-01-02 14:07 profileInstalled
+-rw------- 1 u0_a192 u0_a192   8 2027-01-02 14:07 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+KJTF1
+/data/data/today.knowingjesus.family_agenda/files/family.json:0
+/data/data/today.knowingjesus.family_agenda/files/family.json.old:0
+    RTC_WAKEUP #46: Alarm{3e006e2 type 0 origWhen 1799484300000 whenElapsed 585681771 today.knowingjesus.family_agenda}
+      type=RTC_WAKEUP origWhen=2027-01-09 08:45:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+    ELAPSED_WAKEUP #47: Alarm{8eb3c85 type 2 origWhen 315360047890 whenElapsed 315360047890 com.google.android.gms}
+Starting: Intent { cmp=today.knowingjesus.family_agenda/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: today.knowingjesus.family_agenda/.MainActivity
+TotalTime: 2619
+WaitTime: 2622
+Complete
+total 40
+-rw------- 1 u0_a192 u0_a192 780 2027-01-02 14:06 family.json
+-rw------- 1 u0_a192 u0_a192 694 2027-01-02 14:06 family.json.old
+-rw------- 1 u0_a192 u0_a192  98 2027-01-02 14:05 family.key
+-rw------- 1 u0_a192 u0_a192  24 2027-01-02 14:07 profileInstalled
+-rw------- 1 u0_a192 u0_a192   8 2027-01-02 14:07 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+KJTF1
+/data/data/today.knowingjesus.family_agenda/files/family.json:0
+/data/data/today.knowingjesus.family_agenda/files/family.json.old:0
+    RTC_WAKEUP #46: Alarm{8ec36f8 type 0 origWhen 1799484300000 whenElapsed 585681771 today.knowingjesus.family_agenda}
+      type=RTC_WAKEUP origWhen=2027-01-09 08:45:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+    ELAPSED_WAKEUP #47: Alarm{8eb3c85 type 2 origWhen 315360047890 whenElapsed 315360047890 com.google.android.gms}
