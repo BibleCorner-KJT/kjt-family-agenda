@@ -1,0 +1,120 @@
+# Builds the installers, unsigned. They go to the branch "bundle" of this private project and are signed elsewhere:
+# the permanent keys are never on GitHub. Also starts the app on a virtual phone and a virtual desktop (branch "try-log").
+name: Build
+on:
+  push:
+    branches: [trial]
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
+env: { FLUTTER_VERSION: '3.47.9' }
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          tool/prepare.sh; mkdir out
+          PHONES_ONLY=1 flutter build apk --release --target-platform android-arm64,android-arm
+          cp build/app/outputs/flutter-apk/app-release.apk out/android.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2 dump badging out/android.apk > out/android.txt
+          flutter build apk --release --target-platform android-x64
+          cp build/app/outputs/flutter-apk/app-release.apk emulator.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: file-android, path: out/*, retention-days: 3 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: emulator, path: emulator.apk, retention-days: 3 }
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, name: linux }
+          - { runner: ubuntu-24.04-arm, name: linux-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          set -e
+          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev flatpak flatpak-builder xvfb imagemagick xdotool appstream desktop-file-utils dbus-x11
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          tool/prepare.sh; mkdir -p out try
+          flutter build linux --release
+          cp -r build/linux/*/release/bundle flatpak/bundle; cd flatpak
+          (appstreamcli validate --no-net *.metainfo.xml; desktop-file-validate *.desktop) > ../try/store-${{ matrix.name }}.txt 2>&1 || true
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --install-deps-from=flathub --repo=../repo ../fp today.knowingjesus.FamilyAgenda.yml
+          cd ..; sudo tar -czf "out/repo-${{ matrix.name }}.tar.gz" repo; sudo chown -R "$USER" out repo
+          # Start the finished Flatpak, not only the plain build.
+          flatpak build-bundle repo t.flatpak today.knowingjesus.FamilyAgenda stable; sudo flatpak install -y --bundle t.flatpak > /dev/null
+          export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1100x800x24 & sleep 3
+          N=try/${{ matrix.name }}
+          export XDG_RUNTIME_DIR=/tmp/run; mkdir -p -m 700 $XDG_RUNTIME_DIR; sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          timeout 60 dbus-run-session -- flatpak run today.knowingjesus.FamilyAgenda > $N.txt 2>&1 & sleep 25
+          import -window root $N-1.png; xdotool mousemove 550 430 click 1; sleep 4; import -window root $N-2.png; wait %2 || true
+          ls -laR ~/.var/app/today.knowingjesus.FamilyAgenda/data >> $N.txt 2>&1 || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: 'file-${{ matrix.name }}', path: out/*, retention-days: 3 }
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: 'try-${{ matrix.name }}', path: try, retention-days: 3 }
+  phone:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: emulator }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; mkdir out
+          cat > try.sh <<'S'
+          APP=today.knowingjesus.family_agenda
+          adb install emulator.apk; adb logcat -c; adb shell am start -W -n $APP/.MainActivity; sleep 10
+          pic() { adb exec-out screencap -p > "out/phone-$1.png"; }
+          press() { for n in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();r=r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]';m=re.search(r'(?:content-desc|text|hint)=\"'+re.escape(sys.argv[1])+r'\"'+r,s,re.I) or re.search(r'(?:content-desc|text|hint)=\"[^\"]*'+re.escape(sys.argv[1])+r,s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); [ -n "$P" ] && break; sleep 2; done; echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
+          field() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re;s=open('u.xml').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); echo "field at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 2; adb shell input text "$1"; sleep 2; }
+          pic 1; press "Join my family"; sleep 4; pic 2-join; adb shell input keyevent 4; sleep 2
+          press "Start our family"; press Mother; field Mum; press "With Orthodox"; pic 3-new; press Begin; sleep 2; press "Add a child"; pic 4-child
+          field Luke; press Save; sleep 2; press Done; press Understood; pic 5-today
+          press Home; press "See all"; press "Chicken and poultry"; press "Boneless chicken"; pic 6-goods; press "Done, 1"; pic 7-shopping
+          press Kids; press Luke; pic 7-kid; press Back; press Agenda; press Print; sleep 2; pic 8-paper
+          S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}; adb shell input tap $((W/2)) $((H*90/100)); sleep 9; pic 9-printing; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+          press Settings; press "Share with other phones"; pic 10-sharing
+          adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; pic 11-again
+          # The saved file is locked with the key store, and a weekly reminder comes also after five weeks without opening the app.
+          adb root; sleep 5; adb shell "ls -l /data/data/$APP/files; head -c 5 /data/data/$APP/files/family.json; echo; head -c 2 /data/data/$APP/files/family.key; echo; grep -c Luke /data/data/$APP/files/family.json" > out/locked.txt 2>&1
+          press "Month"; press "$(date -u -d tomorrow '+%A %-d %B')"; press "Add"; press "Appointment or outing"; field Dentist; adb shell input keyevent 4; sleep 2; press "Every week"; adb shell input swipe 540 1500 540 900 300; sleep 2; press "More"; adb shell input swipe 540 1500 540 500 300; sleep 2; press "15 minutes before"; pic 14-ask; press Allow; pic 15-reminder; press Save
+          bell() { adb shell dumpsys notification --noredact | grep -E "android.title=|android.text=|mCreationTimeMs|creationTime" | sort | uniq >> out/bell.txt; echo "-- $1, phone clock $(adb shell date +%s) $(adb shell date)" >> out/bell.txt; }
+          adb shell input keyevent 3; sleep 4; adb shell am kill $APP; bell "before"; adb shell dumpsys alarm | grep -A6 "$APP" | head -30 > out/alarm.txt
+          adb shell "date $(date -u -d 'tomorrow' +%m%d)0844$(date -u -d tomorrow +%Y).40"; sleep 75; bell "first day"
+          adb shell service call notification 1 > /dev/null; sleep 3; bell "after clearing, must hold no Dentist"; adb shell dumpsys alarm | grep -A3 "$APP" | grep origWhen >> out/bell.txt; adb shell input keyevent 223; sleep 3; adb shell "date $(date -u -d '36 days' +%m%d)0844$(date -u -d '36 days' +%Y).40"; sleep 75; bell "five weeks later, phone locked"; adb shell input keyevent 224; adb shell input keyevent 82; sleep 2
+          adb shell am start -W -n $APP/.MainActivity; sleep 8; pic 16-weeks-later
+          press "Who is using it?"; press Luke; for k in 2 5 8 0 2 5 8 0; do press $k; done; sleep 4; pic 12-child; adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 8; pic 13-still-child
+          adb shell pm grant $APP android.permission.CAMERA; adb shell dumpsys package $APP | grep -A30 "requested permissions" | head -30 > out/permissions.txt
+          adb logcat -d | grep -iE "flutter|AndroidRuntime|$APP" | tail -150 > out/logcat.txt
+          S
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with: { api-level: 34, target: default, arch: x86_64, profile: pixel_5, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', disable-animations: true, script: bash try.sh }
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: try-phone, path: out, retention-days: 3 }
+  keep:
+    needs: [android, linux, phone]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: try-log, pattern: 'try-*', merge-multiple: true }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: bundle, pattern: 'file-*', merge-multiple: true }
+      - run: |
+          echo "android ${{ needs.android.result }}, linux ${{ needs.linux.result }}, phone ${{ needs.phone.result }}" > try-log/result.txt
+          for b in try-log bundle; do [ -d $b ] || continue; (cd $b; git init -q -b $b && git add -A \
+            && git -c user.email=ci@local -c user.name=CI commit -qm "Results for ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $b); done

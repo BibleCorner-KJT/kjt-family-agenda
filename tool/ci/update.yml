@@ -1,0 +1,39 @@
+# On a test phone: does the published old version (OLD) become the new one? Push to "update-check". Result: branch "update-log".
+name: Update check
+on: { push: { branches: [update-check] } }
+permissions: { contents: write }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/f7a04118644dfaaac550f965eb615912e8e0099d' }
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: |
+          mkdir out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL; df -h / | tail -1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          curl -sSfo old.apk $OLD/KJT-Family-Agenda-android.apk
+          cat > try.sh <<'T'
+          exec > out/phone.txt 2>&1; set +e
+          APP=today.knowingjesus.family_agenda; v() { adb shell dumpsys package $APP | grep -m1 versionName; }; pic() { adb exec-out screencap -p > "out/phone-$1.png"; }
+          adb shell getprop ro.product.cpu.abilist; adb shell settings put global hide_error_dialogs 1; adb install old.apk; adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; v; adb shell am start -W -n $APP/.MainActivity; sleep 60; pic 1
+          dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; }
+          at() { dump; python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text|hint)=\"[^\"]*'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"; }
+          press() { P=$(at "$1"); echo "press $1 at $P"; [ -n "$P" ] && adb shell input tap $P; sleep ${2:-4}; }
+          for i in 1 2 3; do dump; grep -q "responding" u.xml && press "Wait" 15; done
+          press "Start our family"; press Mother; dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Mum; sleep 2; press "With Orthodox"; press "Begin" 6; press "Later"; pic 1-empty
+          # Real data of the old version: a weekly event with a reminder.
+          press "Add"; press "Appointment or outing"; pic 1-event; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Dentist; adb shell input keyevent 4; sleep 2
+          press "More"; press "Every week"; for i in 1 2 3; do dump; grep -q "15 minutes before" u.xml && break; adb shell input swipe 540 1500 540 700 300; sleep 2; done; press "15 minutes before"; pic 1-reminder; adb shell input swipe 540 1500 540 500 300; sleep 2; press Save; pic 2-before
+          adb root; sleep 5; saved() { adb shell "ls -l /data/data/$APP/files; head -c 5 /data/data/$APP/files/family.json; echo; grep -c Dentist /data/data/$APP/files/family.json /data/data/$APP/files/family.json.old"; adb shell dumpsys alarm | grep -A3 "$APP" | grep origWhen | head -4; }; saved
+          adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow; sleep 2; dump; grep -q "A new version is ready" u.xml || { adb shell am start -W -n $APP/.MainActivity; sleep 30; }
+          if [ -f new.apk ]; then adb install -r new.apk; else press "A new version is ready" 10; pic 3-question; press "Update" 30; pic 4; fi; v
+          echo "-- before the first opening"; adb shell dumpsys alarm | grep -A3 "$APP" | grep origWhen | head -4
+          adb shell am start -W -n $APP/.MainActivity; sleep 15; pic 8-after; v; saved; adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 15; pic 9-again; saved
+          adb logcat -d | grep -iE "flutter|AndroidRuntime|$APP" | tail -80 > out/logcat.txt
+          T
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        continue-on-error: true
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_5, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', disable-animations: true, script: bash try.sh }
+      - if: always()
+        run: |
+          cd out; git init -q -b update-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Update check ${{ github.sha }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" update-log
