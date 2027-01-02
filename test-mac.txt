@@ -1,0 +1,13 @@
+00:00 +0: loading /Users/runner/work/kjt-family-agenda/kjt-family-agenda/integration_test/app_test.dart
+Building macOS application...                                   
+✓ Built build/macos/Build/Products/Debug/FamilyAgenda.app
+Failed to foreground app; open returned 1
+00:00 +0: a family begins, shops, prints and comes back
+SHOT 1-start
+SHOT 2-join
+SHOT 3-today
+SHOT 4-shopping
+SHOT 5-kids
+SHOT 6-print
+01:00 +1: (tearDownAll)
+01:00 +1: All tests passed!

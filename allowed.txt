@@ -1,0 +1,14 @@
+Executable=/Users/runner/work/kjt-family-agenda/kjt-family-agenda/build/macos/Build/Products/Release/FamilyAgenda.app/Contents/MacOS/FamilyAgenda
+[Dict]
+	[Key] com.apple.security.app-sandbox
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.files.user-selected.read-write
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.network.client
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.print
+	[Value]
+		[Bool] true

@@ -1,0 +1,12 @@
+[1/1] MacOS SDK
+  ├─ [1/8] darwin-x64/framework                                  1,226ms
+  ├─ [2/8] darwin-x64/gen_snapshot                                 270ms
+  ├─ [3/8] darwin-x64-profile/framework                            428ms
+  ├─ [4/8] darwin-x64-profile                                      157ms
+  ├─ [5/8] darwin-x64-profile/gen_snapshot                         252ms
+  ├─ [6/8] darwin-x64-release/framework                             3.6s
+  ├─ [7/8] darwin-x64-release                                      150ms
+  └─ [8/8] darwin-x64-release/gen_snapshot                         324ms
+Building macOS application...                                   
+warning: Run script build phase 'Run Script' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'Flutter Assemble' from project 'Runner')
+✓ Built build/macos/Build/Products/Release/FamilyAgenda.app (58.6MB)

@@ -1,0 +1,8 @@
+Xcode 16.4
+Build version 16F6
+mac build 0
+x86_64 arm64
+seal ok
+-rw-r--r--@ 1 runner  staff  29498153 Jan  2 13:58 kjt-family-agenda-mac-1.6.1.dmg
+mac opened
+mac test 0
