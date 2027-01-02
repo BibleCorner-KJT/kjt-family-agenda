@@ -1,0 +1,13 @@
+build/windows/x64/runner/Release
+build/windows/x64/runner/Release/KJTFamilyAgenda.exe
+build/windows/x64/runner/Release/dartjni.dll
+build/windows/x64/runner/Release/data
+build/windows/x64/runner/Release/data/app.so
+build/windows/x64/runner/Release/data/flutter_assets
+build/windows/x64/runner/Release/data/icudtl.dat
+build/windows/x64/runner/Release/file_selector_windows_plugin.dll
+build/windows/x64/runner/Release/flutter_windows.dll
+build/windows/x64/runner/Release/msvcp140.dll
+build/windows/x64/runner/Release/url_launcher_windows_plugin.dll
+build/windows/x64/runner/Release/vcruntime140.dll
+build/windows/x64/runner/Release/vcruntime140_1.dll

@@ -1,0 +1,27 @@
+== the old version is installed
+version 1.0.0+1
+menu True desktop True
+== a file with a wrong signature
+offered 1.6.1 signature right: no
+  family.json 963
+  family.json.old 963
+  family.key 354
+  starts KJTF1, names readable: False
+  key a:
+running 1
+after opening it twice: running 1
+closed: running 0, version 1.0.0+1 (must be the old one)
+== the right signature, put in place when the app is closed
+offered 1.6.1 signature right: yes
+closed: running 0, version 1.6.1+12 (must be the new one)
+new app running 1
+  family.json 963
+  family.json.old 963
+  family.key 354
+  starts KJTF1, names readable: False
+  key a:
+== as after the button Update: closes the app, installs, opens it again
+running 1, version 1.6.1+12
+== removed
+app there: False, family kept: True
+== the first page of the installer

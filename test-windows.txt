@@ -1,0 +1,12 @@
+00:00 +0: loading D:/a/kjt-family-agenda/kjt-family-agenda/integration_test/app_test.dart
+Building Windows application...                                    36.9s
+√ Built build\windows\x64\runner\Debug\KJTFamilyAgenda.exe
+00:00 +0: a family begins, shops, prints and comes back
+SHOT 1-start
+SHOT 2-join
+SHOT 3-today
+SHOT 4-shopping
+SHOT 5-kids
+SHOT 6-print
+00:57 +1: (tearDownAll)
+00:57 +1: All tests passed!

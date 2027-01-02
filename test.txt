@@ -1,0 +1,39 @@
+00:00 +0: loading D:/a/kjt-family-agenda/kjt-family-agenda/test/core_test.dart
+00:00 +0: codes
+00:00 +1: the fixed signature that the website also knows
+00:00 +2: a new Windows version needs the right signature
+00:00 +3: sealed for one, open for nobody else
+00:00 +4: changes come together the same way in any order
+00:00 +5: what a child may change
+00:00 +6: repeats
+00:00 +7: the church calendar
+00:00 +8: Pascha and its feasts, 2024 to 2040, in both calendars
+00:00 +9: far appointments, single days of a series
+00:00 +10: one intended purchase, however it is added
+00:00 +11: a bill keeps the 31st, and a missed month is not skipped
+00:00 +12: the bag is packed for the next school day
+00:00 +13: undo takes back exactly its own action
+00:00 +14: on the device deleted is deleted, also after an interruption
+00:01 +15: on the device a failed save never stops the next one, and a damaged file never replaces the good copy
+00:02 +16: on the device the saved file is locked, and open files of earlier versions are changed over
+00:02 +17: on the device the key is locked by the phone where it can be
+00:02 +18: on the device the file of version 1.0.0 is read completely
+00:03 +19: on the device what 1.2.0 wrote becomes what this version knows, once
+00:03 +20: on the device a phone that was lent stays closed for the parents’ side
+00:04 +21: every grocery is there once, and every other name leads to it
+00:04 +22: typing, favourite lists, new names and who brings it
+00:04 +23: several days a week, times of their own, amounts, names and faces
+00:04 +24: undo
+00:04 +25: a family with several phones (setUpAll)
+00:06 +25: a family with several phones join, share, hide, remove, recover
+00:13 +26: a family with several phones two devices for several people, and what each may hold
+00:16 +27: a family with several phones a change goes out with one question, and one that is made meanwhile does not wait
+00:27 +28: a family with several phones everything that is added reaches the others, and they are told
+00:29 +29: a family with several phones changed on two phones: the newest stands, the other can come back; deleted stays deleted
+00:30 +30: a family with several phones a phone that lost something notices it and repairs it
+00:32 +31: a family with several phones bad internet for days: lost questions, lost answers, restarts, and still everyone holds the same
+00:46 +32: a family with several phones lost answers and a busy website while starting, joining and taking out
+00:48 +33: a family with several phones more changes than one picture holds
+00:49 +34: a family with several phones a locked copy in a file
+00:50 +35: a family with several phones (tearDownAll)
+00:50 +35: All tests passed!

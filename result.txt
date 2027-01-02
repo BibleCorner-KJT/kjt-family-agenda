@@ -1,0 +1,6 @@
+windows build 0
+-rwxr-xr-x 1 runneradmin 197121 14213888 Jan  2 13:47 out/kjt-family-agenda-windows-1.6.1.exe
+core tests 0
+windows test 0
+trial build 0
+installer trial 0

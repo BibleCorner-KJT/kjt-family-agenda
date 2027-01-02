@@ -1,0 +1,9 @@
+[1/1] Windows SDK
+  ├─ [1/4] windows-x64-debug/windows-x64-flutter                 2,606ms
+  ├─ [2/4] windows-x64/flutter-cpp-client-wrapper                   33ms
+  ├─ [3/4] windows-x64-profile/windows-x64-flutter               2,002ms
+  └─ [4/4] windows-x64-release/windows-x64-flutter               1,856ms
+Building Windows application...                                    78.5s
+√ Built build\windows\x64\runner\Release\KJTFamilyAgenda.exe
+
+Preprocessing
