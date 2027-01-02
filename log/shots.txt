@@ -1,0 +1,184 @@
+
+::group::✅ Passing tests
+✅ start
+✅ new family
+✅ today
+✅ calendar
+✅ places
+✅ place
+✅ gifts
+✅ pictures
+✅ who
+✅ tomorrow
+✅ one shop
+✅ new place
+✅ a good word
+✅ something the app does not know
+✅ today plain
+✅ today right to left
+✅ today big letters, small phone
+✅ today wide
+✅ home
+✅ kids
+✅ child
+✅ prayers
+✅ print-day
+✅ print-week
+✅ print-month
+✅ print-shop
+✅ print-home
+✅ print-child
+✅ print-work
+✅ print-chore
+✅ print-routine
+✅ code
+✅ phones
+✅ add to the list
+✅ a place to go
+✅ one child
+✅ web today
+✅ web home
+✅ web kids
+✅ web child
+✅ web who
+✅ web places
+✅ web Week
+✅ view Week
+✅ web Month
+✅ view Month
+✅ web print
+✅ web prayers
+✅ from parent to child and back, only with the PIN
+✅ every page follows what changes
+✅ a child writes down homework and a kind deed
+✅ reminders for a year, by the clock on the wall
+✅ two litres of milk, a place with another name, an end that no longer fits
+✅ the page of the day that is open is printed, without addresses
+::endgroup::
+::group::✅ a very full family stays quick
+FULL FAMILY: a change 39.7 ms, a letter 12.25 ms
+::endgroup::
+::group::✅ Passing tests
+✅ the days on top, and only my things
+✅ finished shopping: usual things come back, the others go
+✅ the code of a new phone can be read from a camera picture
+✅ theme purple light
+✅ theme purple dark
+✅ theme navy light
+✅ theme navy dark
+✅ theme byzantine light
+✅ theme byzantine dark
+✅ theme burgundy light
+✅ theme burgundy dark
+✅ theme sepia light
+✅ theme sepia dark
+✅ theme calm light
+✅ theme calm dark
+✅ theme contrast light
+✅ theme contrast dark
+✅ fits small Agenda
+✅ fits small Home
+✅ fits small Kids
+✅ fits small Week
+✅ fits small Month
+✅ fits small settings
+✅ fits small add
+✅ fits small calendar
+✅ fits small places
+✅ fits small phones
+✅ fits small print
+✅ fits small print-month
+✅ fits small print-routine
+✅ fits small child
+✅ fits small event
+✅ fits fold Agenda
+✅ fits fold Home
+✅ fits fold Kids
+✅ fits fold Week
+✅ fits fold Month
+✅ fits fold settings
+✅ fits fold add
+✅ fits fold calendar
+✅ fits fold places
+✅ fits fold phones
+✅ fits fold print
+✅ fits fold print-month
+✅ fits fold print-routine
+✅ fits fold child
+✅ fits fold event
+✅ fits ar Agenda
+✅ fits ar Home
+✅ fits ar Kids
+✅ fits ar Week
+✅ fits ar Month
+✅ fits ar settings
+✅ fits ar add
+✅ fits ar calendar
+✅ fits ar places
+✅ fits ar phones
+✅ fits ar print
+✅ fits ar print-month
+✅ fits ar print-routine
+✅ fits ar child
+✅ fits ar event
+✅ fits es Agenda
+✅ fits es Home
+✅ fits es Kids
+✅ fits es Week
+✅ fits es Month
+✅ fits es settings
+✅ fits es add
+✅ fits es calendar
+✅ fits es places
+✅ fits es phones
+✅ fits es print
+✅ fits es print-month
+✅ fits es print-routine
+✅ fits es child
+✅ fits es event
+✅ fits fr Agenda
+✅ fits fr Home
+✅ fits fr Kids
+✅ fits fr Week
+✅ fits fr Month
+✅ fits fr settings
+✅ fits fr add
+✅ fits fr calendar
+✅ fits fr places
+✅ fits fr phones
+✅ fits fr print
+✅ fits fr print-month
+✅ fits fr print-routine
+✅ fits fr child
+✅ fits fr event
+✅ another language: nothing is doubled, own words stay, every sentence is there
+✅ dark child
+✅ dark home
+✅ dark settings
+✅ add meat
+✅ every ready-made thing has a picture, typed things get a fitting one
+✅ changing the theme changes the open page at once, and it is kept
+✅ favourite list and a new version
+✅ one tap says who does it
+✅ a phone or computer of a child, from its page
+✅ goods in parts, with a frame and − 1 +
+✅ every ready-made thing can be added from the list and by typing its name
+✅ the same list of licences everywhere
+✅ far down the list a tap adds too, on a computer
+✅ licences en
+✅ licences ar
+✅ the name of the open group stays
+✅ choosing a face
+✅ every week on several days
+✅ a repair for somebody, and search in places
+✅ settings on top
+✅ all places
+✅ a child sees when a new version is ready
+✅ the main page is a list: places and shops are ticked off there
+✅ the child is taken out while the phone is lent: only the lock is there
+✅ a distant appointment is found, changed and removed
+✅ a printed page never loses a row
+✅ the pages to print
+::endgroup::
+
+🎉 175 tests passed.
