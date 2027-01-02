@@ -1,0 +1,46 @@
+KJT Family Agenda
+Copyright (C) 2026-2027 The KJT team, Knowing Jesus Today (knowingjesus.today)
+
+This program is free software; you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY. See LICENSE.
+
+If you share this program or a changed version, keep this notice, say what you changed and when,
+and give everybody who receives it the complete source code under the same licence.
+
+The code is free to use. The KJT names and logos are not. See TRADEMARK.md.
+
+Texts, translations, icons, music, pictures and data from others keep their own licences.
+
+Pictures and letters
+
+- Noto Emoji (Google): Apache License 2.0
+- flag-icons (Panayiotis Lipiridis): MIT License
+- Material Icons (Google): Apache License 2.0
+- Nunito, Noto Sans, Noto Sans Arabic: SIL Open Font License 1.1
+
+Bible verses
+
+- King James Version: Public domain
+- Van Dyck, 1865 (العربية): Public domain
+- Reina-Valera, 1909 (Español): Public domain
+- Louis Segond, 1910 (Français): Public domain
+
+Code in the app
+
+- Flutter, Dart (Google): BSD 3-Clause License
+- camera, file_selector, path_provider, url_launcher, intl, ffi: BSD 3-Clause License
+- cryptography, zxing_lib, charset, clock: Apache License 2.0
+- dbus (Linux): Mozilla Public License 2.0
+- xml, petitparser (Linux): MIT License
+- AndroidX, CameraX, Kotlin, Guava, ReLinker (Android): Apache License 2.0
+- libyuv (Android): BSD 3-Clause License
+- Visual C++ Runtime (Windows): Microsoft Software License Terms
+- Inno Setup (Windows): Inno Setup License
+
+The full texts are in the app: Settings, Open source, All licences in full. In this folder they are in
+assets/pics/LICENSE.txt, assets/flags/LICENSE.txt, assets/licences and fonts.
+
+Code under the Apache License 2.0 goes together with version 3 of the GNU GPL. The finished app files
+contain such code, so they are passed on under version 3, as "any later version" allows. Our own code
+stays under version 2 or any later version.

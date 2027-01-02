@@ -1,0 +1,53 @@
+# Two phones of a made-up family: one virtual Android phone and one here, with a small website here. Push to "two" to start; results in "two-log".
+name: Two phones
+on: { push: { branches: [two] } }
+permissions: { contents: write }
+concurrency: { group: two, cancel-in-progress: true }
+env: { FLUTTER_VERSION: '3.47.9' }
+jobs:
+  two:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"; echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"; export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          tool/prepare.sh > /dev/null; mkdir out; sudo apt-get install -qy php-cli php-sqlite3 > /dev/null 2>&1; php -m | grep -iE "sodium|pdo_sqlite" > out/php.txt
+          sed -i 's/usesCleartextTraffic="false"/usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --target-platform android-x64 --dart-define=KJT_TRY_SYNC=http://10.0.2.2:8077/ > out/build.txt 2>&1 || { tail -40 out/build.txt; exit 1; }
+          cp build/app/outputs/flutter-apk/app-release.apk e.apk; cp platform/try/mum_test.dart test/mum_test.dart
+          df -h / | tail -1 > out/disk.txt; rm -rf build ~/.gradle; sudo rm -rf $ANDROID_HOME/ndk /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift; df -h / | tail -1 >> out/disk.txt
+          flutter test test/mum_test.dart > /dev/null 2>&1 || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cat > try.sh <<'S'
+          APP=today.knowingjesus.family_agenda
+          FA_DB=/tmp/web.db php -S 0.0.0.0:8077 test/website_example.php > out/web.txt 2>&1 &
+          say() { echo "$*" | tee -a out/two.txt; }
+          mum() { STEP=$1 X="$2" flutter test test/mum_test.dart > out/mum-$1.txt 2>&1; say "mum $1: $? $(grep -o 'MUM .*' out/mum-$1.txt)"; }
+          ui() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; }
+          pic() { adb exec-out screencap -p > "out/$1.png"; }
+          press() { for n in 1 2 3; do ui; P=$(python3 -c "import re,sys;s=open('u.xml').read();r=r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]';m=re.search(r'(?:content-desc|text|hint)=\"'+re.escape(sys.argv[1])+r'\"'+r,s,re.I) or re.search(r'(?:content-desc|text|hint)=\"[^\"]*'+re.escape(sys.argv[1])+r,s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); [ -n "$P" ] && break; sleep 2; done; say "press $1 at $P"; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
+          bell() { say "-- messages: $1"; adb shell dumpsys notification --noredact | sed -n '/Notification List/,/^  [a-z]/p' | grep -E "android.(title|text|bigText)=" | sort -u | cut -c1-200 | tee -a out/two.txt; adb shell service call notification 1 > /dev/null; sleep 2; }
+          job() { adb shell cmd jobscheduler run -f $APP 31 | tee -a out/two.txt; sleep 30; }
+          adb shell settings put global hide_error_dialogs 1; adb install e.apk; adb root; sleep 4; adb logcat -c; adb shell am start -W -n $APP/.MainActivity; sleep 12
+          press "Join my family"; sleep 6; ui; CODE=$(python3 -c "import re;s=open('u.xml').read();l=[x for x in re.findall(r'(?:text|content-desc)=\"([^\"]+)\"',s) if re.fullmatch(r'[A-Z0-9]{3,5}([ -]+[A-Z0-9]{3,5}){4,}',x.replace('&#10;',' ').strip())];print(l[0].replace('&#10;',' ') if l else '')"); say "code found: ${#CODE} letters"
+          mum join "$CODE"; sleep 15; pic 1-joined; press Allow; pic 2-allowed; bell "after joining, must be empty"
+          adb shell dumpsys jobscheduler | grep -A12 "$APP/.News" | head -16 > out/job.txt; say "job planned: $(grep -c News out/job.txt)"
+          T=$(date +%s); mum plan Dentist; S=$(date +%s); for i in $(seq 1 20); do ui; grep -q "Dentist" u.xml && break; done; say "seen on the open phone after $(( $(date +%s) - S )) s"; pic 3-open
+          sleep 8; press "Add"; press "Appointment or outing"; ui; P=$(python3 -c "import re;s=open('u.xml').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Library; adb shell input keyevent 4; sleep 2; press Save; sleep 3; mum look; 
+          adb shell input keyevent 3; sleep 6; mum plan Optician; job; bell "app behind others: Optician"
+          adb shell am kill $APP; sleep 3; say "process after closing: $(adb shell pidof $APP)"; mum much Concert; job; say "process during the look: $(adb shell pidof $APP)"; bell "app closed: Concert, shop, meat, nuts, own things"
+          adb shell am kill $APP; adb shell input keyevent 223; sleep 2; mum plan Swimming; job; bell "app closed and phone locked: no names"; adb shell input keyevent 224; adb shell input keyevent 82; sleep 2
+          adb shell am kill $APP; mum plan Vet; adb shell cmd jobscheduler run -f $APP 31; adb shell am start -W -n $APP/.MainActivity; sleep 14; pic 4-opened-during-the-look; press Week; pic 5-week; press Home; sleep 1; pic 6-home; press "Butcher of the square"; pic 7-shop
+          adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 10; press Month; pic 8-again
+          adb logcat -d > out/logcat.txt; say "faults: $(grep -cE 'FATAL EXCEPTION|E flutter' out/logcat.txt)"; grep -E -A12 'FATAL EXCEPTION|E flutter' out/logcat.txt | head -60 >> out/two.txt
+          S
+          sed -i 's/^          //' try.sh
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with: { api-level: 34, target: default, arch: x86_64, profile: pixel_5, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', disable-animations: true, script: bash try.sh }
+      - if: always()
+        run: |
+          cd out && git init -q -b two-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Two phones run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" two-log
