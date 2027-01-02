@@ -8,6 +8,7 @@ import 'package:zxing_lib/common.dart';
 import 'package:zxing_lib/qrcode.dart';
 import 'package:zxing_lib/zxing.dart';
 
+import '../data.dart' show Item;
 import '../device.dart';
 import '../family.dart';
 import '../locks.dart';
@@ -30,8 +31,13 @@ String whyNot(Object e) => e is SyncError
                     : tr('That did not work ({0}). Please try again.', [e.word])
     : tr('No internet, or the website does not answer. Please try again later.');
 
+/// From the page of a child: straight to its own phone or computer. Sharing is started on the way, if it is not on yet.
+Future<void> addDevice(BuildContext context, Item kid) => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => fam.shared ? AddPhone(kid: kid.id) : Phones(kid: kid.id)));
+
 class Phones extends StatefulWidget {
-  const Phones({super.key});
+  /// Opened to add the phone of this child.
+  final String kid;
+  const Phones({super.key, this.kid = ''});
   @override
   State<Phones> createState() => _PhonesState();
 }
@@ -59,6 +65,7 @@ class _PhonesState extends State<Phones> with Live {
             : Big.green(tr('Start sharing'), () => run(() async {
                 final code = await fam.turnOn(tr('This phone'));
                 if (context.mounted) await open(context, CodePaper(code));
+                if (context.mounted && widget.kid.isNotEmpty) await Navigator.pushReplacement<void, void>(context, MaterialPageRoute(builder: (_) => AddPhone(kid: widget.kid)));
               }), icon: Icons.sync_lock), [
       if (!fam.shared) ...[
         Hint(tr('Everything is locked on this phone first, then kept on our website for the other phones. The website cannot open it.'), icon: Icons.lock_outline),
@@ -94,7 +101,9 @@ class _PhonesState extends State<Phones> with Live {
 
 /// On a parent's phone: reads the code that the new phone shows.
 class AddPhone extends StatefulWidget {
-  const AddPhone({super.key});
+  /// The child that is chosen already; another one can be added.
+  final String kid;
+  const AddPhone({super.key, this.kid = ''});
   @override
   State<AddPhone> createState() => _AddPhoneState();
 }
@@ -102,7 +111,7 @@ class AddPhone extends StatefulWidget {
 class _AddPhoneState extends State<AddPhone> with Live {
   /// 'parent', 'all', or the children who share it.
   String who = '';
-  final Set<String> kids = {};
+  late final Set<String> kids = {if (widget.kid.isNotEmpty) widget.kid};
   bool get chosen => who.isNotEmpty || kids.isNotEmpty;
   Uint8List? code;
   bool typing = !Device.hasCamera, busy = false;

@@ -686,6 +686,21 @@ void main() {
     await t.pumpAndSettle();
     expect(t.widget<WhoTap>(tap).who, isNot(had));
   });
+  testWidgets('a phone or computer of a child, from its page', (t) => shot(t, 'kid-device', after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => AddPhone(kid: fam.kids.first.id)));
+        await t.pumpAndSettle();
+        expect(find.textContaining('This phone gets only what belongs to Mary'), findsOneWidget);
+        nav.currentState!.pop();
+        await t.pumpAndSettle();
+        await tab(t, 'Kids');
+        await t.tap(find.text('Mary').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Add a phone or computer'));
+        await t.pumpAndSettle();
+        // Nothing is shared yet: this comes first.
+        expect(find.text('Start sharing'), findsOneWidget);
+        await t.tap(find.byTooltip('Back'));
+      }));
   testWidgets('settings on top', (t) => shot(t, 'settings-top', after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Settings()));
         await t.pumpAndSettle();

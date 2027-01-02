@@ -5,7 +5,6 @@ import '../look.dart';
 import '../words.dart';
 import 'child.dart';
 import 'phones.dart';
-import 'today.dart';
 
 /// A parent is there: with the PIN, when it was the children's turn.
 Future<void> comeParent(BuildContext context, Item p) async {
@@ -96,7 +95,7 @@ Future<void> howChild(BuildContext context, Item kid) async {
         Big.plain(tr('No, we share this one'), () => Navigator.pop(c, 'no'), icon: Icons.people_outline),
       ]);
   if (a == null || !context.mounted) return;
-  a == 'yes' ? await open(context, const Phones()) : await howShare(context);
+  a == 'yes' ? await addDevice(context, kid) : await howShare(context);
 }
 
 Future<void> howShare(BuildContext context) => sheet<void>(context, tr('One device for all of you'), (c, _) => [

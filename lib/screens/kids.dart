@@ -9,6 +9,7 @@ import '../words.dart';
 import 'child.dart';
 import 'gifts.dart';
 import 'paper.dart';
+import 'phones.dart';
 import 'settings.dart';
 import 'today.dart';
 import 'who.dart';
@@ -138,11 +139,15 @@ class KidPage extends Screen {
     if (k == null || b == null || k.gone) return Page1(tr('Kids'), const []);
     final now = clock(), work = b.of('homework').where((h) => !h.b('done') || h.s('due').compareTo(dayKey(plus(now, -7))) >= 0).toList()..sort((x, y) => '${x.b('done')}${x.s('due')}'.compareTo('${y.b('done')}${y.s('due')}'));
     final stars = fam.starsOf(b), deeds = deedsOf(b, now);
+    final own = [for (final d in fam.devices) if (d.s('for').split(',').contains(k.id)) d.s('name')];
+    final device = Rows([Line(tr('Add a phone or computer'), sub: own.isEmpty ? tr('Only the page of {0} is on it', [k.s('name')]) : tr('Has already: {0}', [own.join(', ')]), lead: Icon(Icons.devices_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => addDevice(context, k))]);
     return Page1(k.s('name'), add: (tr('Add'), () => addAnything(context, kid: k)), actions: [
       BarIcon(Icons.print_outlined, tr('Print'), () => open(context, PaperPage(what: 'child', kid: k.id))),
       BarIcon(Icons.edit_outlined, tr('Change'), () => editPerson(context, p: k)),
     ], bottom: Big.green(tr('Open the page of {0}', [k.s('name')]), () => toChild(context, k), icon: Icons.child_care), [
       for (final a in fam.asksOf(b)) AskCard(k, a),
+      // Easy to see until the child has one; then it waits at the end of the page.
+      if (own.isEmpty) device,
       Head(tr('Homework'), more: tr('Add'), tap: () => editHomework(context, b)),
       if (stars > 0) Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Stars(stars, size: 20))),
       if (work.isEmpty)
@@ -176,6 +181,7 @@ class KidPage extends Screen {
         ]),
       const SizedBox(height: 8),
       Rows([Line(tr('Gift ideas'), sub: tr('Only for parents'), pic: pic('Gift'), end: Icon(Icons.lock_outline, color: soft), tap: () => open(context, Gifts(who: k.id)))]),
+      if (own.isNotEmpty) device,
     ]);
   }
 }

@@ -2,7 +2,7 @@
 name: Update check
 on: { push: { branches: [update-check] } }
 permissions: { contents: write }
-env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/b0d75cbce448c16647a3d26828a21fc0e50a2392' }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/a4ee995ff2a7a27936b082c1768bda7bd4fd3b4a' }
 jobs:
   phone:
     runs-on: ubuntu-24.04
@@ -22,7 +22,7 @@ jobs:
           for i in 1 2 3; do dump; grep -q "responding" u.xml && press "Wait" 15; done
           press "Start our family"; press Mother; dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Mum; sleep 2; press "With Orthodox"; press "Begin" 6; press "Later"; pic 1-empty
           # Real data of the old version: a weekly event with a reminder.
-          press "+ Event"; pic 1-event; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Dentist; adb shell input keyevent 4; sleep 2
+          press "Add"; press "Appointment or outing"; pic 1-event; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); dump; P=$(python3 -c "import re;m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Dentist; adb shell input keyevent 4; sleep 2
           press "More"; press "Every week"; for i in 1 2 3; do dump; grep -q "15 minutes before" u.xml && break; adb shell input swipe 540 1500 540 700 300; sleep 2; done; press "15 minutes before"; pic 1-reminder; adb shell input swipe 540 1500 540 500 300; sleep 2; press Save; pic 2-before
           adb root; sleep 5; saved() { adb shell "ls -l /data/data/$APP/files; head -c 5 /data/data/$APP/files/family.json; echo; grep -c Dentist /data/data/$APP/files/family.json /data/data/$APP/files/family.json.old"; adb shell dumpsys alarm | grep -A3 "$APP" | grep origWhen | head -4; }; saved
           adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow; sleep 2; dump; grep -q "A new version is ready" u.xml || { adb shell am start -W -n $APP/.MainActivity; sleep 30; }
