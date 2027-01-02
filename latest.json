@@ -1,0 +1,40 @@
+{
+  "icon": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/icon.png",
+  "android": {
+    "version": "1.6.1",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/KJT-Family-Agenda-android.apk",
+    "sha256": "461108be5b4e283a5bc38a78332fe15e9bad500e93b350087d0fc63523f6f23f",
+    "mb": 23,
+    "notes": "Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences."
+  },
+  "linux": {
+    "version": "1.6.1",
+    "page": "https://github.com/BibleCorner-KJT/kjt-family-agenda/tree/releases",
+    "notes": "Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences.",
+    "x86_64": {
+      "url": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/KJT-Family-Agenda-linux.flatpak",
+      "sha256": "2069fb88420d9c343323372432b16d741184844c022289df987ffac0f8c3e9ca",
+      "mb": 11
+    },
+    "aarch64": {
+      "url": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/KJT-Family-Agenda-linux-arm.flatpak",
+      "sha256": "02bd3c6e20385eae6806c8efccf0f714adb3c1f6e779a5f49ba64c1b504e1ffb",
+      "mb": 10
+    }
+  },
+  "mac": {
+    "version": "1.6.1",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/KJT-Family-Agenda-mac.dmg",
+    "sha256": "5b0fbee8ed468464d76f7221fe8143590f0208df9fdf50eb1a20ae257670d2b2",
+    "mb": 29,
+    "notes": "Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences."
+  },
+  "windows": {
+    "version": "1.6.1",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/releases/KJT-Family-Agenda-windows.exe",
+    "sha256": "060c9171ac1cef3eb7e566f618308e086f9549ca9dff6ed6c2ccda700e623715",
+    "mb": 14,
+    "sig": "I9k1JgPnwtJLXWb2EqMMCU_0JLRqiptIK-2_qEk_rC5UHVbhTPvoLvAW1uf2UyguCq92KHqhdS3UmsMiSKIyDQ",
+    "notes": "Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences."
+  }
+}
