@@ -1,0 +1,25 @@
+id: today.knowingjesus.FamilyAgenda
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: family_agenda
+finish-args:
+  # the internet, the screen and the graphics card; no access to your files
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: family-agenda
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/family_agenda /app/bin
+      - cp -r bundle/. /app/lib/family_agenda/
+      - ln -s /app/lib/family_agenda/family_agenda /app/bin/family_agenda
+      - install -Dm644 today.knowingjesus.FamilyAgenda.desktop -t /app/share/applications
+      - install -Dm644 today.knowingjesus.FamilyAgenda.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 icon-linux.png /app/share/icons/hicolor/512x512/apps/today.knowingjesus.FamilyAgenda.png
+    sources:
+      - type: dir
+        path: .

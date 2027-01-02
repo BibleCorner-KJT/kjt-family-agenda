@@ -1,0 +1,30 @@
+# Checks the app and draws its screens. Results go to the branch "ci-log".
+name: Check
+on:
+  push:
+    branches: [next, main]
+permissions: { contents: write }
+concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: true }
+env: { FLUTTER_VERSION: '3.47.9' }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          php -m | grep -E 'sodium|pdo_sqlite' || (sudo apt-get update -q; sudo apt-get install -qy php-cli php-sqlite3)
+      - run: |
+          mkdir -p log shots; set +e
+          tool/prepare.sh > log/prepare.txt 2>&1; echo "prepare $?" > log/result.txt
+          flutter analyze --no-fatal-infos --no-fatal-warnings > log/analyze.txt 2>&1; echo "analyze $?" >> log/result.txt
+          timeout 900 flutter test --reporter expanded test/core_test.dart > log/test.txt 2>&1; echo "test $?" >> log/result.txt
+          if [ -f test/shots_test.dart ]; then timeout 900 flutter test --no-pub --update-goldens test/shots_test.dart > log/shots.txt 2>&1; echo "shots $?" >> log/result.txt; fi
+          cat log/result.txt
+      - if: always()
+        run: |
+          mkdir out && cp -r log shots out/ && cd out && git init -q -b ci-log && git add -A \
+            && git -c user.email=ci@local -c user.name=CI commit -qm "Checks for ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log
+      - run: '! grep -vE " 0$" log/result.txt'

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=KJT Family Agenda
+Comment=One home. One plan. More time together
+Exec=family_agenda
+Icon=today.knowingjesus.FamilyAgenda
+Terminal=false
+Categories=Office;Calendar;
+Keywords=family;agenda;home;shopping;list;homework;chores;wishes;children;
+StartupWMClass=today.knowingjesus.FamilyAgenda
+X-Purism-FormFactor=Workstation;Mobile;
