@@ -113,7 +113,7 @@ class _AgendaState extends State<Agenda> with Live {
 
   /// Seven days below each other, each with all that belongs to it.
   List<Widget> _week(DateTime from, DateTime today) {
-    final rest = weeks == 0 ? [for (final n in fam.needsOn(today, open: true)) if (n.s('due').isEmpty && fam.mine([n.s('who')])) n] : const <Item>[];
+    final rest = weeks == 0 ? [for (final n in fam.needsOn(today, open: true)) if (n.s('due').isEmpty && fam.mine(whoOf(n))) n] : const <Item>[];
     return [
       _turn('${shortDay(from)} – ${shortDay(plus(from, 6))}', (n) => weeks += n),
       for (var i = 0; i < 7; i++) DayCard(plus(from, i), () => show(plus(from, i))),
@@ -147,10 +147,10 @@ class Plans {
       [
         for (final (s, l) in here ? fam.shopsToVisit(now) : fam.shopsOn(day))
           // Who goes to the shop sees the whole list but what somebody else brings; the others see what they bring.
-          if ([for (final i in l) if (i.s('who').isEmpty ? fam.mine([s?.s('who') ?? '']) : fam.mine([i.s('who')])) i] case final own when own.isNotEmpty || l.isEmpty && fam.mine([s?.s('who') ?? ''])) (s, own),
+          if ([for (final i in l) if (fam.mine(whoOf(i).isEmpty && s != null ? whoOf(s) : whoOf(i))) i] case final own when own.isNotEmpty || l.isEmpty && fam.mine(s == null ? const [] : whoOf(s))) (s, own),
       ],
-      [for (final (k, h) in here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day)) if (fam.mine([h.s('who')])) (k, h)],
-      [for (final n in fam.needsOn(day, late: here, open: here)) if (fam.mine([n.s('who')])) n],
+      [for (final (k, h) in here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day)) if (fam.mine(whoOf(h))) (k, h)],
+      [for (final n in fam.needsOn(day, late: here, open: here)) if (fam.mine(whoOf(n))) n],
     );
   }
 }
@@ -175,7 +175,7 @@ class DayCard extends StatelessWidget {
       for (final e in p.events) EventLine(e, day, tick: true),
       for (final (s, l) in p.shops)
         Line(s == null ? tr('Any shop') : label(s), pic: s == null ? pic('Another shop') : placePic(s), lead: Tick(l.isNotEmpty && l.every((i) => i.b('cart')), tr('Finished at {0}', [s == null ? tr('Any shop') : label(s)]), () => finishShop(context, s, l)),
-            sub: [if (s != null && fam.nameOf(s.s('who')).isNotEmpty) fam.nameOf(s.s('who')), tr('{0} to buy', [l.where((i) => !i.b('cart')).length])].join(', '), end: shopWho(s), tap: () => open(context, ShopPage(s?.id ?? ''))),
+            sub: [if (s != null && fam.namesOf(s).isNotEmpty) fam.namesOf(s), tr('{0} to buy', [l.where((i) => !i.b('cart')).length])].join(', '), end: shopWho(s), tap: () => open(context, ShopPage(s?.id ?? ''))),
       for (final (k, h) in p.work) WorkLine(k, h),
       for (final n in needs) NeedLine(n),
     ]);
@@ -335,7 +335,7 @@ class WorkLine extends StatelessWidget {
         lead: Tick(done, h.s('title'), () => fam.step(() => fam.put(b.id, 'homework', {'done': !done}, id: h.id))),
         sub: [
           if (named) kid.s('name') else if (due != null) tr('Due: {0}', [nearDay(due, now)]),
-          if (fam.nameOf(h.s('who')).isNotEmpty) tr('{0} helps', [fam.nameOf(h.s('who'))]), if (h.b('pack')) tr('goes into the bag'), if (h.s('by') == 'child') tr('added by {0}', [kid.s('name')]), if (h.s('praise').isNotEmpty) '“${h.s('praise')}”',
+          if (fam.namesOf(h).isNotEmpty) tr('{0} helps', [fam.namesOf(h)]), if (h.b('pack')) tr('goes into the bag'), if (h.s('by') == 'child') tr('added by {0}', [kid.s('name')]), if (h.s('praise').isNotEmpty) '“${h.s('praise')}”',
         ].join(', '),
         right: !done && h.s('due').isNotEmpty && h.s('due').compareTo(dayKey(now)) < 0 ? tr('late') : '', rightColor: warn,
         end: done ? IconButton(icon: Icon(h.s('praise').isNotEmpty || fam.hasStar(b, h) ? Icons.star_rounded : Icons.star_outline_rounded, color: brand), tooltip: tr('A good word'), onPressed: () => praise(context, kid, h)) : null,
@@ -575,7 +575,7 @@ class AskCard extends StatelessWidget {
   }
 }
 
-const eventKinds = {'go': ('To go', Icons.directions_walk), 'visit': ('Appointment', Icons.event_available_outlined), 'school': ('School', Icons.school_outlined), 'church': ('Church', Icons.church_outlined)};
+const eventKinds = {'go': ('To go', Icons.directions_walk), 'visit': ('Appointment', Icons.event_available_outlined), 'school': ('School', Icons.school_outlined), 'work': ('Work', Icons.work_outline), 'church': ('Church', Icons.church_outlined)};
 
 /// One place: who goes, what for, when. With a tick on the page of today.
 class EventLine extends StatelessWidget {
@@ -585,23 +585,24 @@ class EventLine extends StatelessWidget {
   const EventLine(this.e, this.day, {super.key, this.tick = false, this.named = true});
   @override
   Widget build(BuildContext context) {
+    final (from, to) = timesOn(e, day);
     final w = e.l('who'), k = 'd:${dayKey(day)}', done = tick && e.b(k), pick = fam.nameOf(e.s('pick'));
     return Line(label(e), pic: picOf(e, other: 'pin'), struck: done,
         lead: tick
             ? Tick(done, label(e), () => fam.step(() => fam.put(fam.mainId, 'event', {k: !done}, id: e.id)))
-            : w.length > 1 ? Dot('${w.length}', tint) : Dot.of(w.isEmpty ? null : fam.person(w.first)),
+            : SizedBox(width: 42, child: Center(child: w.isEmpty ? Dot.of(null) : Dots([for (final x in w) if (fam.person(x) case final p?) p]))),
         sub: [
           [fam.whoText(e), if (!tick && named) nearDay(day, clock())].join(', '),
           if (e.s('why').isNotEmpty) e.s('why'), if (e.s('place').isNotEmpty) e.s('place'), if (pick.isNotEmpty) tr('{0} brings home', [pick]),
         ].join('\n'),
-        right: [e.s('time'), if (e.s('end').isNotEmpty) e.s('end')].join('\n'),
+        right: [from, if (to.isNotEmpty) to].join('\n'),
         end: tick ? WhoTap(w, (l) => fam.step(() => fam.saveEvent({'who': l}, id: e.id)), everyone: true) : null,
         tap: () => editEvent(context, e: e, day: day));
   }
 }
 
 /// Who goes to this shop. What belongs to no shop is decided one by one.
-Widget? shopWho(Item? s) => s == null ? null : WhoTap([s.s('who')], (w) => fam.step(() => fam.put(fam.mainId, 'shop', {'who': w.firstOrNull ?? ''}, id: s.id)));
+Widget? shopWho(Item? s) => s == null ? null : WhoTap(whoOf(s), (w) => fam.step(() => fam.put(fam.mainId, 'shop', putWho(w, had: s), id: s.id)));
 
 /// A shop is a place to go too: who goes, and what to buy there.
 class ShopBlock extends StatelessWidget {
@@ -610,7 +611,7 @@ class ShopBlock extends StatelessWidget {
   const ShopBlock(this.shop, this.goods, {super.key});
   @override
   Widget build(BuildContext context) {
-    final s = shop, all = goods.isNotEmpty && goods.every((i) => i.b('cart')), who = s == null ? '' : fam.nameOf(s.s('who')), show = goods.length > 3 ? 2 : goods.length, name = s == null ? tr('Any shop') : label(s);
+    final s = shop, all = goods.isNotEmpty && goods.every((i) => i.b('cart')), who = s == null ? '' : fam.namesOf(s), show = goods.length > 3 ? 2 : goods.length, name = s == null ? tr('Any shop') : label(s);
     void go() => open(context, ShopPage(s?.id ?? ''));
     return Rows([
       Line(name, pic: s == null ? pic('Another shop') : placePic(s), struck: all,
@@ -644,7 +645,7 @@ class _CalendarPageState extends State<CalendarPage> with Live {
     final later = <(DateTime, Item)>[
       for (final e in fam.main.of('event'))
         if (!near.any((n) => n.$2.contains(e)))
-          if (nextFall(e.s('day'), e.s('rep'), end, skip: e.l('skip')) case final d?) (d, e),
+          if (nextOf(e, end) case final d?) (d, e),
     ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : byTime(a.$2, b.$2));
     return Page1(tr('Calendar'), wheel: !widget.beside, add: widget.beside ? null : (tr('Add'), () => editEvent(context, day: start)), [
       Row(children: [
@@ -680,11 +681,15 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
   final title = TextEditingController(text: e != null ? label(e) : at == null ? '' : label(at)), why = TextEditingController(text: e?.s('why') ?? ''), place = TextEditingController(text: e?.s('place') ?? at?.s('addr') ?? '');
   var where = e?.s('at') ?? at?.id ?? '';
   final series = (e?.s('rep') ?? '').isNotEmpty && day != null, was = day ?? readDay(e?.s('day') ?? '') ?? dayOf(clock());
-  var who = [...?e?.l('who')], time = e?.s('time') ?? '', end = e?.s('end') ?? '', rep = e?.s('rep') ?? '', type = e?.s('type') ?? 'go', pick = e?.s('pick') ?? '';
+  var who = [...?e?.l('who')], time = e?.s('time') ?? '', end = e?.s('end') ?? '', rep = e?.s('rep') ?? '', type = e?.s('type') ?? 'go', pick = e?.s('pick') ?? '', days = e?.n('days') ?? 0, show = e?.b('show') ?? false, otherTimes = e?.l('times').isNotEmpty ?? false;
+  // Times of their own for single days of the week.
+  final times = {for (final x in e?.l('times') ?? const <String>[]) if (x.split(' ') case [final d, final a, final b]) int.parse(d): (a, b == '-' ? '' : b)};
+  bool isWork() => type == 'work' || type == 'go' && lists.placeGroups.firstWhere((g) => g.$1 == 'work').$3.contains(presetOf(title.text));
   var on = dayOf(was), more = end.isNotEmpty || place.text.isNotEmpty || pick.isNotEmpty, before = fam.remind[e?.id] ?? 0;
 
   Map<String, Object?> fields() => {
-        ...named(title.text), 'who': who, 'time': time, 'type': type,
+        ...named(title.text), 'who': who, 'time': time, 'type': isWork() ? 'work' : type,
+        if (isWork() || e != null && e.f.containsKey('show')) 'show': show,
         for (final (k, v) in [('at', fam.main.items[where]?.gone == false ? where : ''), ('why', why.text.trim()), ('end', time.isEmpty ? '' : end), ('place', place.text.trim()), ('pick', pick)]) if (v.isNotEmpty || e != null && e.f.containsKey(k)) k: v,
       };
   void remindOf(String id) {
@@ -696,7 +701,8 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
     // A series keeps the day it began with, unless another day was chosen here.
     final first = series && dayKey(on) == dayKey(was) ? e!.s('day') : dayKey(on);
     late String id;
-    fam.step(() => id = fam.saveEvent({...fields(), 'day': first, 'rep': rep}, id: e?.id));
+    fam.step(() => id = fam.saveEvent({...fields(), 'day': first, 'rep': rep, if (days > 0 || e != null && e.f.containsKey('days')) 'days': rep == 'week' ? days : 0,
+          if (times.isNotEmpty || e != null && e.f.containsKey('times')) 'times': [if (rep == 'week' && days > 0 && time.isNotEmpty) for (final t in times.entries) if (days >> (t.key - 1) & 1 == 1) '${t.key} ${t.value.$1} ${t.value.$2.isEmpty ? '-' : t.value.$2}']}, id: e?.id));
     remindOf(id);
   }
 
@@ -704,7 +710,7 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
     late String id;
     fam.step(() {
       fam.saveEvent({'skip': [...e!.l('skip'), dayKey(was)]}, id: e.id);
-      id = fam.saveEvent({...fields(), 'day': dayKey(on), 'rep': ''});
+      id = fam.saveEvent({...fields(), if (time == e.s('time') && timesOn(e, was).$1 != time) ...{'time': timesOn(e, was).$1, 'end': timesOn(e, was).$2}, 'day': dayKey(on), 'rep': ''});
     });
     remindOf(id);
   }
@@ -721,7 +727,7 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
         if (c.mounted) Navigator.pop(c);
       }), (c, set) {
     final clash = fam.clash(on, time, end, who, not: e?.id ?? ''), at = fam.main.items[where];
-    final mine = [for (final p in fam.places) if (!isShop(p)) p, for (final p in fam.places) if (isShop(p)) p], has = {for (final p in mine) label(p)};
+    final mine = [for (final p in fam.usualPlaces) if (!isShop(p)) p, for (final p in fam.usualPlaces) if (isShop(p)) p], has = {for (final p in mine) label(p)};
     void take(Item p) {
       if (isShop(p)) {
         // A shop opens with its list, because there is something to buy.
@@ -733,14 +739,14 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
         title.text = label(p);
         where = p.id;
         place.text = p.s('addr');
-        type = kindsOf(p).contains('church') ? 'church' : kindsOf(p).contains('school') ? 'school' : 'visit';
+        type = kindsOf(p).contains('church') ? 'church' : kindsOf(p).contains('school') ? 'school' : kindsOf(p).contains('work') ? 'work' : 'visit';
       });
     }
 
     Widget own(Item p) => PlaceChip.of(p, () => take(p));
     Widget ready(String p) => PlaceChip(pic(p, other: 'pin', size: 28)!, tr(p), () => set(() {
           title.text = tr(p);
-          type = lists.churchPlaces.contains(p) || p == 'Our church' || p == 'Monastery' ? 'church' : p == 'School' || p == 'Parents’ evening' ? 'school' : 'visit';
+          type = lists.churchPlaces.contains(p) || p == 'Our church' || p == 'Monastery' ? 'church' : p == 'School' || p == 'Parents’ evening' ? 'school' : lists.placeGroups.firstWhere((g) => g.$1 == 'work').$3.contains(p) ? 'work' : 'visit';
         }));
     final newPlace = PlaceChip(Icon(Icons.add, color: brand, size: 28), tr('New shop or place'), () async {
       final id = await editPlace(c);
@@ -753,7 +759,7 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
     ].take(6).toList();
     final few = [...mine.take(6).map(own), ...usual.take(mine.length > 4 ? 2 : 8 - mine.length).map(ready), newPlace];
     final set0 = [
-      if (why.text.trim().isNotEmpty) why.text.trim(), if (rep.isNotEmpty) tr(repeats.firstWhere((r) => r.$1 == rep).$2), if (place.text.trim().isNotEmpty) place.text.trim(), if (end.isNotEmpty) tr('Until {0}', [end]),
+      if (why.text.trim().isNotEmpty) why.text.trim(), if (place.text.trim().isNotEmpty) place.text.trim(), if (end.isNotEmpty) tr('Until {0}', [end]),
       if (fam.nameOf(pick).isNotEmpty) tr('{0} brings home', [fam.nameOf(pick)]), if (before > 0) tr(reminders.firstWhere((r) => r.$1 == before, orElse: () => reminders[1]).$2),
     ];
     return [
@@ -790,19 +796,39 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
           }
         }, icon: Icons.schedule)),
       ]),
+      const SizedBox(height: 6),
+      Pick([for (final (v, n) in repeats) (v, tr(n))], (v) => v == rep, (v) => set(() => rep = v)),
+      if (rep == 'week') ...[
+        ...weekDays(on, days, (d) => set(() => days = d)),
+        if (days > 0 && time.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Rows([
+            Line(tr('Another time on one of these days'), lead: Icon(Icons.more_time, color: brand), end: Icon(otherTimes ? Icons.expand_less : Icons.expand_more, color: brand), tap: () => set(() => otherTimes = !otherTimes)),
+            if (otherTimes)
+              for (var i = 1; i <= 7; i++)
+                if (days >> (i - 1) & 1 == 1)
+                  Line(weekdayLong(DateTime(2024, 1, i)), under: true, right: times[i]?.$1 ?? time, rightColor: brand, end: times[i] == null ? null : IconButton(icon: Icon(Icons.close, color: soft), tooltip: tr('The same time again'), onPressed: () => set(() => times.remove(i))), tap: () async {
+                    final t = await askTime(c, times[i]?.$1 ?? time);
+                    if (t != null && c.mounted) set(() => t == time ? times.remove(i) : times[i] = (t, ''));
+                  }),
+          ]),
+        ],
+      ],
       if (endGone) Hint(tr('The end was before the new beginning and was taken out.'), color: note),
       if (clash != null) Hint(tr('At that time there is already: {0}, {1}', [label(clash), clash.s('time')]), icon: Icons.warning_amber_rounded, color: note),
       Head(tr('Who does it?')),
       Pick([('', tr('Everyone')), for (final p in fam.people) (p.id, p.s('name'))], (p) => p.isEmpty ? who.isEmpty : who.contains(p),
           (p) => set(() => p.isEmpty ? who = [] : who.contains(p) ? who.remove(p) : who.add(p))),
+      if (isWork() && fam.kids.isNotEmpty && !who.any((w) => fam.person(w)?.b('child') ?? false)) ...[
+        const SizedBox(height: 12),
+        Rows([Line(tr('The children may see it'), sub: tr('Work of the parents does not go to the phones of the children.'), lead: Icon(show ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: brand), end: Switch(value: show, activeTrackColor: brand, onChanged: (v) => set(() => show = v)), tap: () => set(() => show = !show))]),
+      ],
       const SizedBox(height: 12),
       if (!more)
-        Rows([Line(tr('More'), sub: set0.isEmpty ? tr('What for, every week, address, until when, who brings home, reminder') : set0.join(', '), lead: Icon(Icons.tune, color: brand), end: Icon(Icons.expand_more, color: brand), tap: () => set(() => more = true))])
+        Rows([Line(tr('More'), sub: set0.isEmpty ? tr('What for, address, until when, who brings home, reminder') : set0.join(', '), lead: Icon(Icons.tune, color: brand), end: Icon(Icons.expand_more, color: brand), tap: () => set(() => more = true))])
       else ...[
         TextField(controller: why, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What for?'))),
         const SizedBox(height: 10),
-        Pick([for (final (v, n) in repeats) (v, tr(n))], (v) => v == rep, (v) => set(() => rep = v)),
-        const SizedBox(height: 12),
         TextField(controller: place, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('Address or place'))),
         if (time.isNotEmpty)
           Big.plain(end.isEmpty ? tr('Until when?') : tr('Until {0}', [end]), () async {

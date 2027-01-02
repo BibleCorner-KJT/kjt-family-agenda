@@ -512,6 +512,261 @@ cinema:Cinema
 lion:Zoo
 hotel:Hotel""")
 
+# Since 1.6.0: breads, tarts, jams, sweets, electronics, office.
+def jar(c, top='#B8392E', dots=''): return f'<path d="M34 22h60v16H34z" fill="{top}"/><path d="M30 38h68c6 6 8 12 8 20v48c0 8-5 12-12 12H34c-7 0-12-4-12-12V58c0-8 2-14 8-20Z" fill="{c}"/><path d="M30 38h68l4 8H26Z" fill="#fff" opacity=".35"/>{dots}<path d="M34 66h60v34H34z" fill="#FFF8EA"/><path d="M44 78h40M44 89h26" stroke="{top}" stroke-width="5" stroke-linecap="round"/><path d="M30 60v38" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>'
+def tart(c, top): return f'<path d="M8 62h112l-12 40c-2 6-6 8-12 8H32c-6 0-10-2-12-8Z" fill="#C98A3E"/>' + ''.join(f'<path d="M{x} 66l4 40" stroke="#A56B2A" stroke-width="5"/>' for x in range(22, 112, 14)) + f'<ellipse cx="64" cy="60" rx="58" ry="26" fill="#E3AE5C"/><ellipse cx="64" cy="57" rx="48" ry="19" fill="{c}"/>{top}'
+def dots(c): return ''.join(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}"/><circle cx="{x-3}" cy="{y-3}" r="2.500" fill="#fff" opacity=".7"/>' for x, y in ((28, 58), (46, 48), (66, 44), (86, 48), (101, 58), (56, 64), (78, 65)))
+def herbs(cs): return ''.join(f'<ellipse cx="{x}" cy="{y}" rx="7" ry="4" fill="{cs[i % 2]}" transform="rotate({i * 40} {x} {y})"/>' for i, (x, y) in enumerate(((30, 56), (46, 46), (62, 55), (80, 45), (98, 56), (48, 66), (80, 66))))
+def lattice(c): return tart(c, ''.join(f'<path d="M{x} 41l{-10 + i * 5} 33" stroke="#F0C676" stroke-width="7" stroke-linecap="round"/>' for i, x in enumerate((40, 52, 64, 76, 88))) + '<path d="M26 50h76M20 62h88" stroke="#E3AE5C" stroke-width="7" stroke-linecap="round"/>')
+def crust(c, d): return tart(c, f'<path d="M16 58c0-32 96-32 96 0 0 22-96 22-96 0Z" fill="#EDBE6C"/><path d="M44 44l8 12M64 40v14M84 44l-8 12" stroke="{d}" stroke-width="6" stroke-linecap="round"/><path d="M28 52c4-8 12-11 18-12" stroke="#FBE3AE" stroke-width="4" fill="none" stroke-linecap="round"/>')
+def flat(c, d, spots, rx=56, ry=50): return f'<ellipse cx="64" cy="66" rx="{rx}" ry="{ry}" fill="{d}"/><ellipse cx="64" cy="62" rx="{rx}" ry="{ry}" fill="{c}"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*.7}" fill="{d}" opacity=".75"/>' for x, y, r in spots)
+def cable(a, b, c): return f'<path d="M30 40C30 96 52 110 64 82S98 30 98 86" stroke="{c}" stroke-width="8" fill="none" stroke-linecap="round"/>{a}<g transform="translate(68 84)">{b}</g>'
+USBC = '<path d="M18 24h24v20c0 4-3 6-6 6H24c-3 0-6-2-6-6Z" fill="#3A4654"/><rect x="20" y="8" width="20" height="17" rx="6" fill="#C9D0D8"/><path d="M26 16h8" stroke="#3A4654" stroke-width="4" stroke-linecap="round"/>'
+def down(x): return f'<g transform="translate(60 52) rotate(180) translate(0 0)">{x}</g>'
+USBA = '<path d="M14 24h32v22c0 3-2 4-4 4H18c-2 0-4-1-4-4Z" fill="#3A4654"/><path d="M18 4h24v20H18z" fill="#C9D0D8"/><path d="M23 10h5v6h-5zM32 10h5v6h-5z" fill="#6B7785"/>'
+HDMI = '<path d="M8 26h44v16l-8 10H16L8 42Z" fill="#26303C"/><path d="M12 6h36v12l-6 8H18l-6-8Z" fill="#E0B030"/><path d="M19 13h22" stroke="#7A5A10" stroke-width="4"/>'
+NETW = '<path d="M12 8h36v34l-6 10H18l-6-10Z" fill="#CFE3EE" stroke="#8FA9B8" stroke-width="3"/><path d="M19 8v12M25 8v12M31 8v12M37 8v12M43 8v12" stroke="#E0B030" stroke-width="3"/>'
+DRAWN.update({
+    'koussa': '<g transform="rotate(-35 64 64)"><path d="M34 38C36 24 92 24 94 38c4 24 2 58-8 74-8 10-36 10-44 0-10-16-12-50-8-74Z" fill="#B9D58E"/><path d="M46 40c-4 24-2 46 4 64M64 36v72M82 40c4 24 2 46-4 64" stroke="#93B968" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 32l4-22h16l4 22Z" fill="#6E8F45"/></g>',
+    'beet': '<path d="M64 46C52 30 34 26 26 8c18 0 34 10 38 26C68 18 84 8 102 8c-8 18-26 22-38 38Z" fill="#4F9A3A"/><path d="M64 42c30 0 44 16 44 36 0 22-22 32-38 36l-6 12-6-12C42 110 20 100 20 78c0-20 14-36 44-36Z" fill="#9A2F5C"/><path d="M34 74c0-12 8-18 18-20" stroke="#C85A88" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    'raspberry': '<path d="M64 34C56 20 44 20 36 12c14-4 24 0 28 8 4-8 14-12 28-8-8 8-20 8-28 22Z" fill="#4F9A3A"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="13" fill="{c}"/><circle cx="{x-4}" cy="{y-4}" r="3" fill="#F7B4B8"/>' for x, y, c in ((40, 44, '#D63A4E'), (64, 40, '#C42C42'), (88, 44, '#D63A4E'), (32, 64, '#C42C42'), (54, 62, '#E04A5C'), (76, 62, '#D63A4E'), (96, 64, '#C42C42'), (42, 84, '#D63A4E'), (64, 84, '#C42C42'), (86, 84, '#E04A5C'), (54, 104, '#C42C42'), (75, 104, '#D63A4E'))),
+    'plum': '<path d="M66 36C66 22 74 12 88 8" stroke="#6B4226" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M76 24c10-12 26-12 34-8-6 12-20 18-34 8Z" fill="#4F9A3A"/><path d="M64 34c32-8 50 14 50 42 0 26-20 44-50 44S14 102 14 76c0-28 18-50 50-42Z" fill="#5E3A82"/><path d="M64 34c-8 26-8 58 0 86" stroke="#472A66" stroke-width="5" fill="none"/><path d="M30 78c0-14 6-22 14-26" stroke="#9A76C0" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    'leek': '<path d="M56 60L30 6l20 8 14 42 14-42 20-8-26 54Z" fill="#3E7A4A"/><path d="M52 52h24l-2 54c0 8-20 8-20 0Z" fill="#B9D58E"/><path d="M54 78h20l-1 28c0 8-18 8-18 0Z" fill="#FBF7E6"/><path d="M58 114l-4 10M64 116v10M70 114l4 10" stroke="#C9B98A" stroke-width="3" stroke-linecap="round"/><path d="M64 54v50" stroke="#93B968" stroke-width="3"/>',
+    'tartare': '<ellipse cx="64" cy="96" rx="58" ry="20" fill="#DDE5EC"/><ellipse cx="64" cy="92" rx="48" ry="14" fill="#fff"/><path d="M34 56h60v32c0 14-60 14-60 0Z" fill="#B23A34"/><ellipse cx="64" cy="56" rx="30" ry="12" fill="#CB5148"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="#8E2822"/>' for x, y in ((44, 74), (58, 82), (72, 76), (86, 72), (50, 66), (80, 86))) + '<circle cx="64" cy="48" r="12" fill="#F4B92F"/><circle cx="60" cy="44" r="3.500" fill="#fff" opacity=".7"/><path d="M78 50q10-12 18-10" stroke="#4F9A3A" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    'tartare-salmon': '<ellipse cx="64" cy="96" rx="58" ry="20" fill="#DDE5EC"/><ellipse cx="64" cy="92" rx="48" ry="14" fill="#fff"/><path d="M34 52h60v36c0 14-60 14-60 0Z" fill="#F08A5D"/><ellipse cx="64" cy="52" rx="30" ry="12" fill="#F7A57E"/>' + ''.join(f'<path d="M{x} {y}l9-4" stroke="#FFD9C4" stroke-width="5" stroke-linecap="round"/>' for x, y in ((42, 72), (58, 80), (74, 72), (48, 88), (68, 90), (52, 52), (68, 54))) + '<path d="M62 44q8-16 22-16-4 14-22 16Z" fill="#4F9A3A"/>',
+    'caviar-black': '<path d="M20 62h88l-8 34c-2 10-10 14-36 14s-34-4-36-14Z" fill="#B9C6D2"/><ellipse cx="64" cy="62" rx="46" ry="18" fill="#DCE4EB"/><ellipse cx="64" cy="58" rx="38" ry="15" fill="#22262E"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="7" fill="#22262E"/><circle cx="{x-2}" cy="{y-2}" r="2.200" fill="#8C98A8"/>' for x, y in ((40, 52), (52, 46), (64, 43), (77, 46), (88, 52), (46, 60), (58, 56), (70, 55), (82, 60), (64, 64))),
+    'caviar-red': '<path d="M20 62h88l-8 34c-2 10-10 14-36 14s-34-4-36-14Z" fill="#B9C6D2"/><ellipse cx="64" cy="62" rx="46" ry="18" fill="#DCE4EB"/><ellipse cx="64" cy="58" rx="38" ry="15" fill="#D8492F"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="8" fill="#EE6A35"/><circle cx="{x-2}" cy="{y-2}" r="2.600" fill="#FFD2B5"/>' for x, y in ((40, 52), (52, 45), (66, 42), (79, 46), (89, 53), (46, 61), (59, 56), (72, 55), (83, 61), (65, 65))),
+    'lebanese-bread': flat('#F7E6BE', '#DDBB7C', ((40, 46, 8), (78, 40, 10), (92, 66, 7), (56, 70, 11), (36, 78, 7), (76, 90, 8))),
+    'egyptian-bread': flat('#B98248', '#8E5C2C', ((44, 48, 10), (80, 44, 9), (62, 70, 12), (90, 74, 8), (40, 82, 7)), 52, 48) + ''.join(f'<circle cx="{x}" cy="{y}" r="2.200" fill="#F3DDB0"/>' for x, y in ((34, 60), (52, 36), (66, 52), (82, 62), (72, 88), (52, 92), (98, 56), (58, 24), (28, 74), (88, 90))),
+    'markouk': '<path d="M12 44C40 14 92 18 118 42c-4 30-14 56-40 66-30 6-62-20-66-64Z" fill="#F5E2B8"/><path d="M12 44c26 2 34 26 66 64-30 6-62-20-66-64Z" fill="#E4C88C"/><path d="M118 42c-26 8-40 30-40 66 26-10 36-36 40-66Z" fill="#EAD3A0"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="6" ry="4" fill="#B98A48" opacity=".8"/>' for x, y in ((56, 36), (78, 32), (72, 54), (52, 54), (92, 44), (68, 78), (94, 68))),
+    'naan': '<path d="M62 8c30 2 48 34 44 66-3 28-22 46-46 46S18 104 18 76C18 42 34 6 62 8Z" fill="#D9A457"/><path d="M62 6c28 2 46 32 42 64-3 28-20 44-44 44S22 100 22 72C22 40 36 4 62 6Z" fill="#F3D79F"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="9" ry="6" fill="#A8692C" opacity=".8"/>' for x, y in ((56, 30), (78, 46), (44, 56), (66, 70), (88, 78), (48, 92))) + '<path d="M70 92l6-4M36 76l5 4M82 62l5 3M56 50l6-2" stroke="#4F9A3A" stroke-width="5" stroke-linecap="round"/>',
+    'roti': flat('#DDB070', '#A8743A', ((46, 44, 7), (76, 40, 6), (60, 60, 9), (86, 66, 8), (42, 74, 6), (70, 86, 8)), 50, 50),
+    'long-bread': '<path d="M34 8h60c12 0 16 10 16 24v64c0 14-4 24-16 24H34c-12 0-16-10-16-24V32c0-14 4-24 16-24Z" fill="#B97A38"/><path d="M36 6h56c12 0 14 10 14 22v64c0 14-2 22-14 22H36c-12 0-14-8-14-22V28c0-12 2-22 14-22Z" fill="#E8B968"/><path d="M42 18v84M58 16v88M74 16v88M88 18v84" stroke="#C48C44" stroke-width="6" stroke-linecap="round"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="3" ry="2" fill="#FFF6DC"/>' for x, y in ((34, 30), (50, 44), (66, 30), (82, 52), (34, 66), (50, 80), (66, 64), (82, 86), (66, 96), (98, 30), (98, 72))),
+    'tiramisu': '<path d="M12 44L84 30l34 20v46l-34 12-72-10Z" fill="#F7E8C8"/><path d="M12 44L84 30l34 20-34 10Z" fill="#6B3F22"/><path d="M12 60l72 12 34-10v10L84 84 12 72Z" fill="#9A6236"/><path d="M12 82l72 12 34-10v12l-34 12-72-10Z" fill="#9A6236"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="2" fill="#8A5631"/>' for x, y in ((40, 42), (58, 40), (76, 44), (92, 46), (64, 48), (84, 36))),
+    'brulee': '<path d="M8 58h112l-6 36c-2 10-22 16-50 16S16 104 14 94Z" fill="#F3F5F7"/>' + ''.join(f'<path d="M{x} 70l2 34" stroke="#D3DAE1" stroke-width="5"/>' for x in range(24, 110, 13)) + '<ellipse cx="64" cy="58" rx="56" ry="22" fill="#fff"/><ellipse cx="64" cy="58" rx="48" ry="17" fill="#F2C14E"/><path d="M26 54c10-10 24-10 34-6s26-8 40 2c6 8-6 18-22 16s-22 6-34 2-22-8-18-14Z" fill="#B4651C"/><path d="M40 54c8-4 14-2 18 0M72 58c8-4 14-4 20-2" stroke="#E9A23B" stroke-width="4" stroke-linecap="round" fill="none"/>',
+    'cannoli': '<g transform="rotate(-25 64 64)"><path d="M18 42h92v44H18z" fill="#C98235"/><path d="M30 42l16 44M54 42l16 44M78 42l16 44" stroke="#A4621F" stroke-width="5"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="1.800" fill="#F0C078"/>' for x, y in ((40, 52), (50, 72), (66, 54), (76, 74), (90, 56), (26, 70))) + '<ellipse cx="18" cy="64" rx="15" ry="24" fill="#FFF8EA"/><ellipse cx="110" cy="64" rx="15" ry="24" fill="#FFF8EA"/><path d="M10 54l4 5M20 70l4-4M14 78l3-4M106 52l4 5M116 68l4-4M108 80l3-4" stroke="#5A2F18" stroke-width="5" stroke-linecap="round"/></g>',
+    'red-tart': tart('#F7C9B8', dots('#C8342E')), 'blue-tart': tart('#D9CDEB', dots('#3E62A8')), 'pear-tart': tart('#F3CF7A', ''.join(f'<ellipse cx="{x}" cy="56" rx="7" ry="14" fill="#FBE9B0" stroke="#D9A23A" stroke-width="2"/>' for x in (34, 54, 74, 94))),
+    'butter-tart': tart('#D98E2B', '<ellipse cx="54" cy="54" rx="16" ry="5" fill="#F2BE62"/>'), 'cherry-pie': lattice('#B3202E'), 'blue-pie': lattice('#3C4F94'), 'gold-pie': lattice('#F0932B'),
+    'meringue-pie': tart('#F6E36B', ''.join(f'<path d="M{x-15} 58c-2-14 10-12 15-28 5 16 17 14 15 28Z" fill="#FFFDF5" stroke="#DDB77A" stroke-width="2.500"/>' for x in (34, 64, 94))),
+    'quiche': tart('#F8DC7A', herbs(('#C8553D', '#6A9A3A'))), 'green-quiche': tart('#E8DF82', herbs(('#3F7D3A', '#5C9A46'))), 'tomato-tart': tart('#F3DDA0', ''.join(f'<ellipse cx="{x}" cy="{y}" rx="11" ry="7" fill="#D8392B"/><ellipse cx="{x}" cy="{y}" rx="5" ry="3" fill="#F48A6A"/>' for x, y in ((34, 56), (56, 47), (80, 48), (96, 58), (66, 66)))),
+    'mushroom-tart': tart('#F3E2B8', ''.join(f'<path d="M{x-11} {y}c0-12 22-12 22 0Z" fill="#9C6B43"/><path d="M{x-4} {y}h8v8h-8Z" fill="#F4E4CC"/>' for x, y in ((36, 56), (64, 50), (92, 56), (66, 68)))),
+    'savoury-pie': crust('#DFA24B', '#B97A2C'), 'green-pie': crust('#DFA24B', '#3F7D3A'),
+    'manakish': flat('#E5B866', '#C48A3C', []) + '<ellipse cx="64" cy="61" rx="45" ry="39" fill="#6F8238"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="3" fill="{c}"/>' for x, y, c in ((40, 50, '#F3E6B8'), (60, 40, '#3F5A22'), (82, 48, '#F3E6B8'), (94, 64, '#3F5A22'), (50, 70, '#3F5A22'), (70, 62, '#F3E6B8'), (76, 82, '#F3E6B8'), (54, 86, '#3F5A22'), (34, 66, '#F3E6B8'))),
+    'manakish-cheese': flat('#E5B866', '#C48A3C', []) + '<ellipse cx="64" cy="61" rx="45" ry="39" fill="#FFF1C4"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="8" ry="5" fill="#E9B95A"/>' for x, y in ((46, 48), (78, 46), (62, 66), (88, 70), (42, 76))),
+    'manakish-meat': flat('#E5B866', '#C48A3C', []) + '<ellipse cx="64" cy="61" rx="45" ry="39" fill="#A9503A"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="{c}"/>' for x, y, c in ((44, 46, '#E0705A'), (64, 42, '#5C9A46'), (84, 50, '#E0705A'), (54, 64, '#5C9A46'), (76, 68, '#E0705A'), (46, 80, '#E0705A'), (68, 86, '#5C9A46'), (94, 66, '#5C9A46'))),
+    'fatayer': '<path d="M64 12c8 0 54 76 52 84-4 14-100 14-104 0C10 88 56 12 64 12Z" fill="#C98A3E"/><path d="M64 10c8 0 50 72 48 80-4 12-92 12-96 0-2-8 40-80 48-80Z" fill="#EDBE6C"/><path d="M64 60V20M64 60L24 88M64 60l40 28" stroke="#B97A2C" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="60" r="8" fill="#3F7D3A"/>',
+    'spring-roll': ''.join(f'<g transform="rotate(-28 64 64) translate(0 {y})"><rect x="12" y="0" width="104" height="30" rx="15" fill="#E3A84C"/><path d="M24 8h66" stroke="#F7D694" stroke-width="5" stroke-linecap="round"/><path d="M44 2l-8 26M76 2l-8 26" stroke="#B97A2C" stroke-width="3"/><ellipse cx="108" cy="15" rx="8" ry="12" fill="#F9EBC8"/></g>' for y in (28, 64)),
+    'pecan-tart': tart('#8A4B1F', ''.join(f'<ellipse cx="{x}" cy="{y}" rx="9" ry="6" fill="#C17A35"/><path d="M{x-6} {y}h12" stroke="#7A3F16" stroke-width="2.500"/>' for x, y in ((30, 56), (50, 48), (72, 48), (94, 54), (44, 64), (64, 60), (84, 65)))),
+    'lemon-tart': tart('#F6D743', '<path d="M50 50a14 9 0 0 1 28 0c-4 8-24 8-28 0Z" fill="#FFF3B0" stroke="#E0B21C" stroke-width="3"/><path d="M64 44v12M54 50h20" stroke="#E0B21C" stroke-width="2.500"/>'),
+    'fruit-tart': tart('#F9E5B0', ''.join(f'<circle cx="{x}" cy="{y}" r="7.500" fill="{c}"/>' for x, y, c in ((28, 56, '#C8342E'), (44, 48, '#3E62A8'), (60, 45, '#C8342E'), (78, 47, '#7DB53C'), (96, 54, '#3E62A8'), (40, 64, '#7DB53C'), (58, 60, '#E9A23B'), (76, 63, '#C8342E')))),
+    'choc-tart': tart('#4A2716', '<path d="M34 56c10-8 20-8 30 0s20 8 30 0" stroke="#8A5631" stroke-width="5" fill="none" stroke-linecap="round"/>'),
+    'almond-tart': tart('#F0CE8A', ''.join(f'<ellipse cx="{x}" cy="{y}" rx="8" ry="4.500" fill="#FFF4DC" stroke="#B98A48" stroke-width="2" transform="rotate({r} {x} {y})"/>' for x, y, r in ((30, 56, 20), (48, 48, -20), (68, 46, 10), (90, 52, -25), (44, 63, 0), (64, 59, 30), (84, 65, -10)))),
+    'swiss-roll': '<path d="M50 24h56c12 20 12 60 0 80H50Z" fill="#E0A85C"/><circle cx="50" cy="64" r="40" fill="#E0A85C"/><circle cx="50" cy="64" r="34" fill="#F8E6BE"/><path d="M50 64c0-8 12-6 12 2 0 12-20 14-24 0-4-18 22-28 34-14 12 18-4 42-26 38" stroke="#B8392E" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    'cinnamon-roll': '<circle cx="64" cy="64" r="54" fill="#D8994A"/><path d="M64 64c0-8 14-6 14 4 0 16-26 18-32 0-4-22 26-36 44-18 16 24-6 54-34 48-28-8-38-38-22-60" stroke="#8A4B1F" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M30 40c14-12 22 4 34-8s20 8 34 2M28 74c12 8 18-4 30 6s22-6 40 2" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".92"/>',
+    'namoura': ''.join(f'<path d="M{x} {y}l28-14 28 14-28 14Z" fill="#E6AE4E"/><path d="M{x} {y}v14l28 14v-14Z" fill="#C4862E"/><path d="M{x+56} {y}v14l-28 14v-14Z" fill="#A86E20"/><ellipse cx="{x+28}" cy="{y}" rx="8" ry="4.500" fill="#FFF4DC" stroke="#B98A48" stroke-width="2"/>' for x, y in ((36, 34), (6, 58), (66, 58), (36, 82))),
+    'sweet-balls': '<ellipse cx="64" cy="102" rx="56" ry="16" fill="#DDE5EC"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="18" fill="#C9792B"/><path d="M{x-9} {y-6}q5-8 12-6" stroke="#F8D28B" stroke-width="5" fill="none" stroke-linecap="round"/>' for x, y in ((32, 88), (64, 92), (96, 88), (48, 62), (80, 62), (64, 36))),
+    'sesame-cookie': ''.join(f'<circle cx="{x}" cy="{y}" r="33" fill="#C98A3E"/><circle cx="{x}" cy="{y-3}" r="31" fill="#E3AE5C"/>' + ''.join(f'<ellipse cx="{x+a}" cy="{y-3+b}" rx="3.600" ry="2.200" fill="#FFF4DC" transform="rotate({a*9} {x+a} {y-3+b})"/>' for a, b in ((-16, -8), (0, -18), (14, -10), (-8, 4), (8, 4), (20, 6), (-20, 8), (0, 18), (-10, -22), (12, 20))) for x, y in ((42, 42), (82, 84))),
+    'rolled-sweet': ''.join(f'<g transform="translate({x} {y})"><path d="M6 0h62v28H6z" fill="#FFF6E0"/><ellipse cx="6" cy="14" rx="9" ry="14" fill="#F1E2BC"/><ellipse cx="68" cy="14" rx="9" ry="14" fill="#FFFDF5"/><path d="M62 12l5-4M66 18l5-2" stroke="#6FAE3C" stroke-width="5" stroke-linecap="round"/></g>' for x, y in ((38, 22), (14, 54), (40, 86))),
+    'milk-pudding': '<path d="M14 44h100c0 40-20 64-50 64S14 84 14 44Z" fill="#CFE3EE"/><ellipse cx="64" cy="44" rx="50" ry="18" fill="#E3EFF6"/><ellipse cx="64" cy="43" rx="42" ry="13" fill="#FFFDF6"/>' + ''.join(f'<path d="M{x} {y}l7-3" stroke="{c}" stroke-width="5" stroke-linecap="round"/>' for x, y, c in ((48, 42, '#6FAE3C'), (60, 38, '#B98A48'), (70, 45, '#6FAE3C'), (56, 50, '#6FAE3C'), (78, 40, '#B98A48'), (40, 46, '#B98A48'))) + '<path d="M50 108h28v8H50z" fill="#CFE3EE"/>',
+    'mousse': '<path d="M26 40h76l-14 50c-2 8-6 10-14 10H54c-8 0-12-2-14-10Z" fill="#6B3F22"/><path d="M26 40h76l-5 18H31Z" fill="#54301A"/><path d="M58 100h12v12H58zM38 112h52v8H38z" fill="#CFE3EE"/><path d="M34 40c0-12 14-10 16-18s14-16 20-4 20 4 24 22Z" fill="#FFFDF6"/><path d="M58 16l20 4-4 8Z" fill="#54301A"/>',
+    'flax': '<ellipse cx="64" cy="98" rx="56" ry="18" fill="#DDE5EC"/><path d="M20 94C30 58 98 58 108 94c-10 14-78 14-88 0Z" fill="#9A5A2A"/>' + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="8" ry="4.600" fill="{c}" transform="rotate({r} {x} {y})"/>' for x, y, r, c in ((38, 88, 20, '#B9733A'), (54, 76, -25, '#7A431C'), (70, 72, 15, '#B9733A'), (86, 82, -15, '#7A431C'), (60, 92, 0, '#B9733A'), (78, 94, 25, '#B9733A'), (96, 92, -10, '#B9733A'), (46, 98, -5, '#7A431C'), (64, 60, 30, '#B9733A'), (40, 50, 50, '#9A5A2A'), (92, 54, -40, '#9A5A2A'))),
+    'hemp': '<ellipse cx="64" cy="98" rx="56" ry="18" fill="#DDE5EC"/><path d="M20 94C30 58 98 58 108 94c-10 14-78 14-88 0Z" fill="#D8D2A4"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="6.500" fill="{c}"/>' for x, y, c in ((36, 88, '#F4EFD2'), (50, 78, '#B7C48A'), (64, 72, '#F4EFD2'), (78, 76, '#F4EFD2'), (92, 86, '#B7C48A'), (56, 92, '#F4EFD2'), (72, 90, '#B7C48A'), (84, 97, '#F4EFD2'), (44, 99, '#F4EFD2'), (64, 58, '#B7C48A'))),
+    'swiss-cheese': '<path d="M6 66L90 24c20 6 32 22 32 40v36c0 4-3 6-7 6H12c-4 0-6-2-6-6Z" fill="#E9B93A"/><path d="M6 66h116v34c0 4-3 6-7 6H12c-4 0-6-2-6-6Z" fill="#F7D35E"/><circle cx="32" cy="86" r="10" fill="#D9A324"/><circle cx="66" cy="80" r="8" fill="#D9A324"/><circle cx="94" cy="92" r="11" fill="#D9A324"/><ellipse cx="82" cy="46" rx="10" ry="6" fill="#C98F18"/>',
+    'cable-c': cable(USBC, down(USBC), '#6B7785'), 'cable-a': cable(USBC, down(USBA), '#6B7785'), 'cable-hdmi': cable(HDMI, down(HDMI), '#26303C'), 'cable-net': cable(NETW, down(NETW), '#3E7FBF'),
+    'charger': '<path d="M30 40h68v52c0 8-4 12-12 12H42c-8 0-12-4-12-12Z" fill="#F3F5F7" stroke="#B4BCC7" stroke-width="4"/><path d="M46 12h8v28h-8zM74 12h8v28h-8z" fill="#8894A2"/><path d="M68 54L52 76h12l-4 18 18-24H64Z" fill="#E0A020"/><path d="M64 104v14" stroke="#B4BCC7" stroke-width="8" stroke-linecap="round"/>',
+    'power-bank': '<rect x="32" y="8" width="64" height="112" rx="14" fill="#2C6FA8"/><rect x="40" y="18" width="48" height="58" rx="6" fill="#3F8FD0"/><path d="M68 26L50 50h12l-4 18 20-26H66Z" fill="#F7DE8A"/>' + ''.join(f'<circle cx="{x}" cy="98" r="5" fill="{c}"/>' for x, c in ((46, '#8FE08A'), (58, '#8FE08A'), (70, '#8FE08A'), (82, '#1F4F7C'))),
+    'usb-stick': '<g transform="rotate(-35 64 64)"><rect x="44" y="44" width="40" height="72" rx="9" fill="#B8392E"/><path d="M48 14h32v32H48z" fill="#C9D0D8"/><path d="M55 22h7v9h-7zM67 22h7v9h-7z" fill="#6B7785"/><circle cx="64" cy="102" r="6" fill="#fff"/></g>',
+    'laptop-bag': '<path d="M44 38V28c0-8 4-12 12-12h16c8 0 12 4 12 12v10" stroke="#26303C" stroke-width="8" fill="none"/><rect x="8" y="36" width="112" height="76" rx="12" fill="#3F5368"/><path d="M8 62h112" stroke="#26303C" stroke-width="5"/><rect x="52" y="54" width="24" height="18" rx="5" fill="#E0B030"/><path d="M22 84h34v16H22z" fill="#546B83"/>',
+    'faraday-bag': '<path d="M26 28h76v84c0 5-3 8-8 8H34c-5 0-8-3-8-8Z" fill="#7C8794"/><path d="M26 28h76V14c0-4-2-6-6-6H32c-4 0-6 2-6 6Z" fill="#5B6570"/><path d="M36 44l56 0M36 58h56M36 72h56M36 86h56M36 100h56M46 36v74M60 36v74M74 36v74M88 36v74" stroke="#A9B3BF" stroke-width="2.500"/><circle cx="64" cy="74" r="25" fill="#fff"/><path d="M50 72c8-9 20-9 28 0M56 80c5-5 11-5 16 0" stroke="#3A4654" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="64" cy="88" r="3.500" fill="#3A4654"/><path d="M46 92L82 56" stroke="#C8342E" stroke-width="7" stroke-linecap="round"/>',
+    'faraday-box': '<path d="M14 50L64 30l50 20v46l-50 22-50-22Z" fill="#5B6570"/><path d="M14 50l50 22 50-22-50-20Z" fill="#8894A2"/><path d="M64 72v46l50-22V50Z" fill="#48525D"/><path d="M14 50L8 24l50-18 6 24Z" fill="#A9B3BF"/><path d="M30 78c8-3 14 0 18 8" stroke="#F7DE8A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M48 46h22a7 7 0 1 1 0 10h-6v5h-7v-5h-9Z" fill="#E0B030"/>',
+    'kettle': '<path d="M36 34h52l12 74c1 6-2 10-8 10H30c-6 0-9-4-8-10Z" fill="#C9D0D8"/><path d="M36 34h52l3 16H33Z" fill="#8894A2"/><path d="M50 24h24v10H50z" fill="#3A4654"/><path d="M94 44c24 0 26 46 4 48" stroke="#3A4654" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M34 46L12 36l6 20 12 8Z" fill="#8894A2"/><path d="M46 64v36" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>',
+    'toaster': '<path d="M32 44V22c0-6 4-10 10-10h10c6 0 10 4 10 10v22ZM68 44V22c0-6 4-10 10-10h10c6 0 10 4 10 10v22Z" fill="#E0A85C" stroke="#B97A38" stroke-width="4"/><rect x="12" y="42" width="104" height="66" rx="16" fill="#B8392E"/><path d="M12 92h104v6c0 8-6 12-14 12H26c-8 0-14-4-14-12Z" fill="#8E2822"/><circle cx="94" cy="68" r="9" fill="#F3F5F7"/><path d="M28 60h40" stroke="#DB6A5E" stroke-width="7" stroke-linecap="round"/>',
+    'blender': '<path d="M36 10h58l-10 66H46Z" fill="#CFE3EE"/><path d="M39 34h51l-6 42H46Z" fill="#E9744A"/><path d="M34 6h62v9H34z" fill="#3A4654"/><path d="M94 20h14v34H88" stroke="#CFE3EE" stroke-width="8" fill="none"/><path d="M42 76h46l10 36c1 5-1 8-6 8H38c-5 0-7-3-6-8Z" fill="#3A4654"/><circle cx="65" cy="98" r="8" fill="#E0B030"/>',
+    'coffee-maker': '<path d="M18 10h84v22H52v66h50v20H18Z" fill="#3A4654"/><path d="M56 50h42l-5 38c-1 6-4 8-9 8H70c-5 0-8-2-9-8Z" fill="#CFE3EE"/><path d="M58 64h38l-3 24c-1 6-4 8-9 8H70c-5 0-8-2-9-8Z" fill="#6B3F22"/><path d="M98 56c14 0 14 22-2 24" stroke="#CFE3EE" stroke-width="6" fill="none"/><path d="M68 32h18l-4 10H72Z" fill="#26303C"/><circle cx="35" cy="24" r="5" fill="#D8492F"/>',
+    'microwave': '<rect x="6" y="26" width="116" height="76" rx="10" fill="#C9D0D8"/><rect x="16" y="36" width="72" height="56" rx="6" fill="#26303C"/><path d="M28 76c10 8 38 8 48 0" stroke="#8894A2" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 70c0-16 24-16 24 0Z" fill="#E9A23B"/><rect x="96" y="38" width="18" height="12" rx="3" fill="#8FE08A"/><circle cx="105" cy="66" r="6" fill="#6B7785"/><circle cx="105" cy="84" r="6" fill="#6B7785"/>',
+    'router': '<path d="M34 72V22M94 72V22" stroke="#3A4654" stroke-width="8" stroke-linecap="round"/><rect x="10" y="68" width="108" height="36" rx="10" fill="#3A4654"/>' + ''.join(f'<circle cx="{x}" cy="86" r="5" fill="#8FE08A"/>' for x in (30, 46, 62)) + '<path d="M50 34c8-8 20-8 28 0M56 46c5-5 11-5 16 0" stroke="#3F8FD0" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M84 86h20" stroke="#8894A2" stroke-width="6" stroke-linecap="round"/>',
+    'remote': '<rect x="42" y="6" width="44" height="116" rx="14" fill="#26303C"/><circle cx="64" cy="26" r="8" fill="#D8492F"/><circle cx="64" cy="56" r="14" fill="#546B83"/><circle cx="64" cy="56" r="5" fill="#C9D0D8"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="4.500" fill="#C9D0D8"/>' for x in (52, 64, 76) for y in (82, 95, 108)),
+    'power-bar': '<g transform="rotate(-20 64 64)"><rect x="6" y="46" width="108" height="40" rx="12" fill="#F3F5F7" stroke="#B4BCC7" stroke-width="4"/>' + ''.join(f'<circle cx="{x}" cy="66" r="12" fill="#DDE3EA"/><path d="M{x-4} 62v8M{x+4} 62v8" stroke="#3A4654" stroke-width="3.500" stroke-linecap="round"/>' for x in (26, 54, 82)) + '<rect x="98" y="58" width="9" height="16" rx="3" fill="#D8492F"/></g>',
+    'webcam': '<circle cx="64" cy="48" r="38" fill="#3A4654"/><circle cx="64" cy="48" r="24" fill="#26303C"/><circle cx="64" cy="48" r="14" fill="#3F8FD0"/><circle cx="59" cy="43" r="5" fill="#CFE3EE"/><path d="M58 84h12v16H58z" fill="#6B7785"/><path d="M32 118c0-12 14-18 32-18s32 6 32 18Z" fill="#3A4654"/>',
+    'toque': '<circle cx="64" cy="20" r="15" fill="#fff" stroke="#DDE3EA" stroke-width="3"/><path d="M16 84C14 46 36 30 64 30s50 16 48 54Z" fill="#B8392E"/><path d="M40 38c-6 14-8 28-8 44M64 32v50M88 38c6 14 8 28 8 44" stroke="#8E2822" stroke-width="5" fill="none"/><rect x="8" y="78" width="112" height="32" rx="14" fill="#F3EEE2"/><path d="M24 84v20M40 84v20M56 84v20M72 84v20M88 84v20M104 84v20" stroke="#D5CBB2" stroke-width="5" stroke-linecap="round"/>',
+    'binder': '<rect x="18" y="10" width="92" height="108" rx="8" fill="#2C6FA8"/><path d="M18 18c0-5 3-8 8-8h14v108H26c-5 0-8-3-8-8Z" fill="#1F4F7C"/><rect x="54" y="28" width="42" height="26" rx="4" fill="#fff"/><path d="M60 37h30M60 45h20" stroke="#8894A2" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="92" r="8" fill="#C9D0D8"/><circle cx="29" cy="92" r="3.500" fill="#1F4F7C"/>',
+    'calculator': '<rect x="24" y="6" width="80" height="116" rx="12" fill="#3A4654"/><rect x="34" y="18" width="60" height="24" rx="5" fill="#CDEB8B"/><path d="M74 30h12" stroke="#4F6A1C" stroke-width="5" stroke-linecap="round"/>' + ''.join(f'<rect x="{x}" y="{y}" width="14" height="12" rx="3" fill="{"#E0A020" if x == 80 else "#DDE3EA"}"/>' for x in (34, 57, 80) for y in (54, 72, 90)) + '',
+    'whiteboard': '<rect x="8" y="14" width="112" height="76" rx="6" fill="#8894A2"/><rect x="15" y="21" width="98" height="62" rx="3" fill="#fff"/><path d="M28 62c12-26 20 8 32-12s18 4 34-12" stroke="#2C6FA8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M44 90L30 120M84 90l14 30" stroke="#6B7785" stroke-width="7" stroke-linecap="round"/><path d="M70 86h26" stroke="#B8392E" stroke-width="7" stroke-linecap="round"/>',
+    'sticky-notes': '<path d="M16 18h74v74H16z" fill="#E9B93A" transform="rotate(-6 53 55)"/><path d="M34 32h78v58l-20 22H34Z" fill="#F7DE6A"/><path d="M112 90H98c-4 0-6 2-6 6v16Z" fill="#D9B53A"/><path d="M46 52h52M46 68h44M46 84h28" stroke="#A8841C" stroke-width="5" stroke-linecap="round"/>',
+    'printer-own': '<path d="M36 8h56v34H36z" fill="#fff" stroke="#B4BCC7" stroke-width="4"/><rect x="10" y="38" width="108" height="52" rx="10" fill="#6B7785"/><path d="M30 72h68v46H30z" fill="#fff" stroke="#B4BCC7" stroke-width="4"/><path d="M42 88h44M42 102h30" stroke="#8894A2" stroke-width="5" stroke-linecap="round"/><circle cx="102" cy="54" r="5" fill="#8FE08A"/>',
+    'safe': '<rect x="12" y="12" width="104" height="96" rx="10" fill="#546B83"/><rect x="24" y="24" width="80" height="72" rx="6" fill="#7C93AB"/><circle cx="62" cy="60" r="20" fill="#3A4654"/><path d="M62 46v28M48 60h28" stroke="#C9D0D8" stroke-width="5" stroke-linecap="round"/><path d="M94 46v28" stroke="#3A4654" stroke-width="7" stroke-linecap="round"/><path d="M26 108h16v8H26zM86 108h16v8H86z" fill="#3A4654"/>',
+    'shredder': '<path d="M36 6h56v40H36z" fill="#fff" stroke="#B4BCC7" stroke-width="4"/><path d="M48 20h32M48 32h32" stroke="#8894A2" stroke-width="5" stroke-linecap="round"/><rect x="12" y="42" width="104" height="24" rx="8" fill="#3A4654"/>' + ''.join(f'<path d="M{x} 68c-4 12 5 20 0 32s3 12 1 18" stroke="#DDE3EA" stroke-width="7" fill="none" stroke-linecap="round"/>' for x in (32, 46, 60, 74, 88, 100)),
+    'jar-red': jar('#C8342E'), 'jar-orange': jar('#EE9A2D', '#3E7A4A'), 'jar-blue': jar('#5B4A9E', '#2C6FA8'), 'jar-green': jar('#8FA83C', '#3E7A4A'), 'jar-brown': jar('#8A4B1F', '#B98A48'), 'jar-rose': jar('#D86A5A', '#7A3B2E'), 'jar-white': jar('#FFF6E0', '#3E7A4A'),
+})
+maps("""leafy-green:Roots and onions
+hammer:Tools
+koussa:Koussa
+parmigiano:Grana Padano
+swiss-cheese:Emmenthal,Gruyère
+cheese-wedge:Cheese,Cheddar,Gouda,Manchego
+cream-carton:Kiri,Boursin
+lebanese-bread:Pita,Taboun bread
+egyptian-bread:Egyptian bread
+markouk:Flat bread,Saj bread,Lavash
+naan:Naan,Garlic naan,Butter naan,Roghni naan,Kulcha
+roti:Roti,Tandoori roti,Paratha,Taftoon,Sheermal
+long-bread:Sangak,Barbari
+steak:Tomahawk steak
+sausages:Italian sausage
+kibbeh:Kibbeh nayyeh
+tartare:Beef tartare,Beef carpaccio
+tartare-salmon:Salmon tartare,Tuna tartare,Fish tartare,Ceviche
+smoked-salmon:Gravlax
+caviar-black:Black caviar
+caviar-red:Red caviar,Fish roe,Bottarga
+jar-rose:Taramasalata
+sushi:Sushi,Sashimi
+tropical-fish:Fish cakes,Fish fingers
+chickpeas:Chickpeas,Tinned chickpeas
+jar-orange:Apricot jam,Orange marmalade,Bitter orange jam,Quince jam,Pumpkin jam
+jar-red:Strawberry jam,Cherry jam,Raspberry jam,Pasta sauce
+jar-rose:Rose petal jam
+jar-blue:Blueberry jam,Mulberry jam,Grape jam,Aubergine jam
+jar-brown:Fig jam,Date jam,Date molasses
+vinegar:Rice vinegar
+hummus:Hummus,Mutabbal,Baba ganoush
+salsa:Muhammara
+jar-white:Toum
+green-salad:Tabbouleh,Fattoush
+choc-cake:Black forest cake,Marble cake
+birthday-cake:Red velvet cake
+shortcake:Lemon cake
+honey-pot:Honey cake
+cake-slice:Coffee cake
+swiss-roll:Swiss roll
+pecan-tart:Pecan tart
+lemon-tart:Lemon tart,Custard tart
+fruit-tart:Tart,Fruit tart,Mini fruit tarts
+red-tart:Strawberry tart,Raspberry tart
+blue-tart:Blueberry tart,Mixed berry tart
+pear-tart:Pear tart,Apricot tart,Tarte Tatin
+butter-tart:Butter tarts
+cherry-pie:Cherry pie,Rhubarb pie
+blue-pie:Blueberry pie
+gold-pie:Peach pie,Pumpkin pie,Sugar pie
+meringue-pie:Lemon meringue pie,Key lime pie
+quiche:Savoury pies and tarts,Quiche,Quiche Lorraine,Cheese tart,Onion tart
+green-quiche:Spinach quiche,Vegetable tart
+tomato-tart:Tomato tart
+mushroom-tart:Mushroom tart
+savoury-pie:Meat pie,Chicken pie,Tourtière,Shepherd’s pie,Fish pie,Cheese pie,Vegetable pie
+green-pie:Spinach pie,Leek pie
+manakish:Za’atar manakish
+manakish-cheese:Cheese manakish
+manakish-meat:Lahm bi ajeen
+fatayer:Spinach fatayer,Cheese fatayer,Meat fatayer,Samosas
+dumpling:Sambousek,Empanadas
+spring-roll:Cheese rolls,Sausage rolls,Spring rolls
+pecan-tart:Pecan pie
+almond-tart:Apple tart,Almond tart
+choc-tart:Chocolate tart
+tiramisu:Tiramisu
+brulee:Crème brûlée
+cannoli:Cannoli
+custard:Panna cotta,Crème caramel
+mousse:Chocolate mousse
+sweet-balls:Profiteroles,Awameh
+chocolate-bar:Éclairs
+sesame-cookie:Barazek,Ghraybeh,Sesame brittle,Pistachio brittle
+namoura:Namoura,Sfouf
+dumpling:Qatayef
+rolled-sweet:Halawet el-jibn,Znoud el-sit
+milk-pudding:Mafroukeh,Karabij with natef,Meghli,Rice pudding,Muhallabia
+cinnamon-roll:Cinnamon rolls
+flax:Flax seeds
+hemp:Hemp seeds
+pencil:School and office
+sticky-notes:Sticky notes,Labels
+envelope:Cards,Stamps
+spiral-calendar:Planner
+paperclip:Paper clips
+binder:Binders,Hole punch
+calculator:Calculator
+light-bulb:Desk lamp
+chair:Desk chair
+whiteboard:Whiteboard
+pen:Whiteboard markers
+shredder:Paper shredder
+briefcase:Briefcase
+laptop:Electronics,Laptop,Laptop stand
+charger:Charger,Laptop charger,Adapter
+cable-a:Charging cable,USB-C to USB-A cable,Micro USB cable,USB hub
+cable-c:USB-C to USB-C cable,USB-C to Lightning cable
+cable-hdmi:HDMI cable,USB-C to HDMI cable,DisplayPort cable
+cable-net:Network cable
+headphone:Headphones,Earbuds,Audio cable
+mobile-phone:Phone,Phone case,Screen protector,Tablet
+power-bank:Power bank
+laptop-bag:Laptop bag
+computer-mouse:Mouse,Mouse pad
+keyboard:Keyboard
+desktop-computer:Monitor,Privacy screen
+webcam:Webcam,Webcam cover
+usb-stick:USB stick,Memory card,External hard drive
+printer-own:Printer,Toner,Printer ink
+faraday-bag:Faraday bag,Card sleeve
+faraday-box:Faraday box
+key:Security key
+safe:Small safe
+television:TV
+remote:Remote control
+radio:Speaker
+router:Router
+power-bar:Power bar,Extension lead
+kettle:Kettle
+toaster:Toaster
+blender:Blender
+coffee-maker:Coffee maker
+microwave:Microwave
+vacuum:Vacuum cleaner
+toque:Toque
+backpack:School bag
+beet:Beetroot,Radishes
+raspberry:Raspberries
+plum:Plums,Figs
+pea-pod:Green beans
+leek:Leeks,Green onions,Celery,Asparagus
+cabbage:Artichokes
+tangerine:Grapefruit
+mango:Papaya,Guavas
+market-fish:Trout,Sea bass,Sea bream,Snapper,Tilapia,Mackerel,Kingfish
+sardines:Anchovies
+frozen-veg:Frozen peas,Frozen spinach,Frozen berries
+birthday-cake:Fruit cake
+shortcake:Sponge cake
+cookie:Gingerbread,Macarons
+candy:Marshmallows,Marzipan,Chewing gum,Turkish delight
+baklava:Kunafa
+dumpling:Maamoul
+custard:Jelly
+pencil:Sharpener
+paperclip:Stapler,Staples
+knot:Cable ties
+screw:Wall plugs
+cut-of-meat:Liver,Short ribs
+socks:Tights
+bucket:Mop refills
+duct-tape:Sticky tape
+can-plain:Tinned salmon
+fork-and-knife-with-plate:Eating out,Restaurant
+hot-beverage:Café
+takeout-box:Takeout
+pizza:Pizzeria
+hamburger:Fast food
+croissant:Bakery café
+ice-cream:Ice cream parlour
+falafel:Shawarma and falafel
+bento-box:Food court
+briefcase:Work,Business trip
+classical-building:Office
+handshake:Meeting,Job interview
+writing-hand:Training""".replace('leafy-green:Roots and onions\n', '').replace('hammer:Tools\n', '').replace('cake-slice:', 'shortcake:'))
+
 
 def png(body, size):
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">{body}</svg>'
@@ -525,9 +780,15 @@ def fill(i):
 
 
 src = open('lib/lists.dart').read()
-names = {n for n in re.findall(r"'((?:[^'\\]|\\.)*)'", re.sub(r'const (nowCalled|flags) = \{.*?\};', '', src, flags=re.S).split('/// Found by typing')[0]) if n not in {g for g, _, _ in re.findall(r"\('(\w+)', '([^']+)', (\[)", src)}} | {'Birthday', 'Name day', 'Christmas', 'Other'}
-missing = sorted(names - set(MAP) - {'Chicken and poultry'})
+src2 = re.sub(r'const (nowCalled|flags|groupNow) = \{.*?\};', '', src, flags=re.S).split('/// Other names')[0]
+ids = {g for g in re.findall(r"^  \('(\w+)', '[^']+', \['", src[src.index('const placeGroups'):], re.M)}
+shelf = src2[src2.index('const shelves'):src2.index('final goods')]
+heads = set(re.findall(r"^    \('((?:[^'\\]|\\.)*)', \[", shelf, re.M))
+names = ({n for n in re.findall(r"'((?:[^'\\]|\\.)*)'", src2)} - ids - heads) | {'Birthday', 'Name day', 'Christmas', 'Other'}
+plain = {n for n in re.findall(r"'((?:[^'\\]|\\.)*)'", shelf)}
+missing = sorted(names - plain - set(MAP) - {'Chicken and poultry'})
 assert not missing, missing
+print('picture of the group:', sorted((plain & names) - set(MAP)))
 used = sorted(set(MAP.values()))
 bad = [u for u in used if u not in DRAWN and u not in NOTO]
 assert not bad, bad

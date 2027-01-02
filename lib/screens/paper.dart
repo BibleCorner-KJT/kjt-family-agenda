@@ -5,12 +5,14 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../data.dart';
 import '../day.dart';
 import '../device.dart';
 import '../locks.dart';
 import '../look.dart';
+import '../names.dart';
 import '../words.dart';
 
 class PRow {
@@ -44,7 +46,10 @@ class Sheet {
   final List<PBlock> wide, blocks;
   final int lines;
   final void Function(Canvas, double top)? extra;
-  const Sheet(this.title, this.sub, {this.cross = false, this.wide = const [], this.blocks = const [], this.tables = const [], this.month, this.lines = 0, this.extra});
+
+  /// The face of the child whose page this is; 0 is none.
+  final int face;
+  const Sheet(this.title, this.sub, {this.cross = false, this.wide = const [], this.blocks = const [], this.tables = const [], this.month, this.lines = 0, this.extra, this.face = 0});
 }
 
 /// The paper of this device: A4, or Letter where that is used.
@@ -89,6 +94,9 @@ Laid layOut(Sheet s, double k) {
   put(head, _m + left, 52);
   put(sub, _m + left, 54 + head.height);
   if (s.cross) l._draw.add((0, (c) => CrossPainter.draw(c, Rect.fromLTWH(rtl ? w - _m - 40 : _m, 54, 40, 62), Colors.black)));
+  if (faceImages[s.face] case final f?) {
+    l._draw.add((0, (c) => c.drawImageRect(f, Rect.fromLTWH(0, 0, f.width + 0.0, f.height + 0.0), Rect.fromLTWH(rtl ? _m : w - _m - 76, 44, 76, 76), Paint()..filterQuality = FilterQuality.medium)));
+  }
   final top = 54 + head.height + sub.height + 24, end = h - 70, gapY = 22 * k;
 
   /// One heading or row at this place; gives its height. Without [draw] it is only measured.
@@ -298,6 +306,14 @@ Laid fitted(Sheet s) => _fits[s] ??= () {
       return layOut(s, .86);
     }();
 
+/// The faces that were read for the paper.
+final faceImages = <int, ui.Image>{};
+Future<void> readFace(int n) async {
+  if (n == 0 || faceImages.containsKey(n)) return;
+  final b = await rootBundle.load('assets/faces/$n.png'), c = await ui.instantiateImageCodec(b.buffer.asUint8List());
+  faceImages[n] = (await c.getNextFrame()).image;
+}
+
 class SheetPainter extends CustomPainter {
   final Sheet s;
   final int page;
@@ -357,18 +373,18 @@ String _about(String name, List<String> more) => [name, ...more.where((m) => m.i
 PBlock _buyBlock(DateTime d) => PBlock(tr('Shopping'), [
       for (final s in [...fam.shops, null])
         if (fam.left(d, shop: s?.id ?? '') case final l when l.isNotEmpty) ...[
-          PRow(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), bold: true),
-          for (final i in l) PRow(_about(label(i), [i.s('qty'), fam.nameOf(i.s('who')), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true),
+          PRow(s == null ? tr('Any shop') : _about(label(s), [fam.namesOf(s)]), bold: true),
+          for (final i in l) PRow(_about(goodName(i), [if (pieces(i.s('qty')) == null) i.s('qty'), fam.namesOf(i), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true),
         ],
     ]);
 
-PRow _eventRow(Item e) => PRow('${label(e)}: ${[fam.whoText(e), if (fam.paperAll) ...[e.s('why'), e.s('place')], if (fam.nameOf(e.s('pick')).isNotEmpty) tr('{0} brings home', [fam.nameOf(e.s('pick'))])].where((s) => s.isNotEmpty).join(', ')}',
-    lead: e.s('time').isEmpty ? '–' : [e.s('time'), if (e.s('end').isNotEmpty) e.s('end')].join('–'));
+PRow _eventRow(Item e, DateTime d) => PRow('${label(e)}: ${[fam.whoText(e), if (fam.paperAll) ...[e.s('why'), e.s('place')], if (fam.nameOf(e.s('pick')).isNotEmpty) tr('{0} brings home', [fam.nameOf(e.s('pick'))])].where((s) => s.isNotEmpty).join(', ')}',
+    lead: timesOn(e, d).$1.isEmpty ? '–' : [timesOn(e, d).$1, if (timesOn(e, d).$2.isNotEmpty) timesOn(e, d).$2].join('–'));
 
 Sheet daySheet(DateTime d) {
   final c = fam.christian ? fam.church(d) : null, e = [for (final x in fam.eventsOn(d)) if (!x.b('d:${dayKey(d)}')) x], buy = _buyBlock(d), needs = fam.needs();
   return Sheet(longDay(d), c == null ? '' : [c.name, c.rule].where((s) => s.isNotEmpty).join('. '), cross: c != null, lines: 4, wide: [
-    if (e.isNotEmpty) PBlock(tr('Places to go'), [for (final x in e) _eventRow(x)]),
+    if (e.isNotEmpty) PBlock(tr('Places to go'), [for (final x in e) _eventRow(x, d)]),
   ], blocks: [
     if (buy.rows.isNotEmpty) buy,
     for (final k in fam.kids)
@@ -387,8 +403,8 @@ Sheet kidSheet(Item k, DateTime d) {
 
   final work = [for (final h in b.of('homework')) if (!h.b('done')) h]..sort((x, y) => x.s('due').compareTo(y.s('due')));
   final c = fam.christian ? fam.church(d) : null;
-  return Sheet(k.s('name'), [longDay(d), if (c != null && c.name.isNotEmpty) c.name].join('. '), cross: c != null, lines: 3, wide: [
-    if ([for (final e in fam.eventsOn(d, box: b)) PRow([label(e), if (fam.paperAll) e.s('place')].where((s) => s.isNotEmpty).join(', '), lead: e.s('time').isEmpty ? '–' : e.s('time'))] case final l when l.isNotEmpty) PBlock(tr('Where I go'), l),
+  return Sheet(k.s('name'), [longDay(d), if (c != null && c.name.isNotEmpty) c.name].join('. '), cross: c != null, lines: 3, face: faceOf(k), wide: [
+    if ([for (final e in fam.eventsOn(d, box: b)) PRow([label(e), if (fam.paperAll) e.s('place')].where((s) => s.isNotEmpty).join(', '), lead: timesOn(e, d).$1.isEmpty ? '–' : timesOn(e, d).$1)] case final l when l.isNotEmpty) PBlock(tr('Where I go'), l),
   ], blocks: [
     if (part('morning', tr('Good morning')) case final p?) p,
     if (work.isNotEmpty) PBlock(tr('Homework'), [for (final h in work) PRow(_about(h.s('title'), [if (h.s('due') != key && readDay(h.s('due')) != null) shortDay(readDay(h.s('due'))!)]), box: true)]),
@@ -399,7 +415,7 @@ Sheet kidSheet(Item k, DateTime d) {
   ]);
 }
 
-PRow _needRow(Item n) => PRow(_about(label(n), [fam.nameOf(n.s('who')), if (readDay(n.s('due')) case final x?) shortDay(x)]), box: true);
+PRow _needRow(Item n) => PRow(_about(label(n), [fam.namesOf(n), if (readDay(n.s('due')) case final x?) shortDay(x)]), box: true);
 
 /// The bag on this page is the one for this very day, not the one that is packed tonight.
 List<PRow> _kid(Item k, DateTime d) {
@@ -421,12 +437,12 @@ Sheet weekSheet(DateTime from) {
         PBlock(shortDay(d), [
           if (fam.christian)
             if (fam.church(d) case final c when c.name.isNotEmpty || c.fasting) PRow([c.name, if (c.fasting) c.rule].where((s) => s.isNotEmpty).join('. '), bold: c.great),
-          for (final e in fam.eventsOn(d)) _eventRow(e),
+          for (final e in fam.eventsOn(d)) _eventRow(e, d),
           for (final k in fam.kids)
             for (final h in fam.boxOf(k)!.of('homework'))
               if (!h.b('done') && (h.s('due') == dayKey(d) || i == 0 && h.s('due').compareTo(first) < 0)) PRow(_about('${k.s('name')}: ${h.s('title')}', [if (h.s('due').compareTo(first) < 0) tr('late')]), box: true),
           for (final n in needs)
-            if (n.s('due') == dayKey(d) || i == 0 && n.s('due').isNotEmpty && n.s('due').compareTo(first) < 0) PRow(_about(label(n), [fam.nameOf(n.s('who')), if (n.s('due').compareTo(first) < 0) tr('late')]), box: true),
+            if (n.s('due') == dayKey(d) || i == 0 && n.s('due').isNotEmpty && n.s('due').compareTo(first) < 0) PRow(_about(label(n), [fam.namesOf(n), if (n.s('due').compareTo(first) < 0) tr('late')]), box: true),
         ]),
   ];
   String on(Item t) {
@@ -451,7 +467,7 @@ Sheet weekSheet(DateTime from) {
 
 /// What stands in the square of a day.
 List<String> monthLines(DateTime d) => [
-      for (final e in fam.eventsOn(d)) [if (e.s('time').isNotEmpty) e.s('time'), label(e)].join(' '),
+      for (final e in fam.eventsOn(d)) [if (timesOn(e, d).$1.isNotEmpty) timesOn(e, d).$1, label(e)].join(' '),
       for (final p in fam.people)
         for (final (f, say) in [('bday', 'Birthday of {0}'), if (fam.christian) ('nday', 'Name day of {0}')])
           if (nextDate(p.s(f), d) == d) tr(say, [p.s('name')]),
@@ -466,7 +482,7 @@ Sheet monthSheet(DateTime d) => Sheet(monthName(d), '', cross: fam.christian, mo
 Sheet shopSheet(DateTime d) => Sheet(tr('Shopping list'), longDay(d), lines: 8, blocks: [
       for (final s in [...fam.shops, null])
         if (fam.left(d, shop: s?.id ?? '') case final l when l.isNotEmpty)
-          PBlock(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), [for (final i in l) PRow(_about(label(i), [i.s('qty'), fam.nameOf(i.s('who')), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true)]),
+          PBlock(s == null ? tr('Any shop') : _about(label(s), [fam.namesOf(s)]), [for (final i in l) PRow(_about(goodName(i), [if (pieces(i.s('qty')) == null) i.s('qty'), fam.namesOf(i), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true)]),
     ]);
 
 Sheet homeSheet(DateTime d) => Sheet(tr('To fix or do at home'), longDay(d), lines: 10, wide: [
@@ -512,6 +528,14 @@ class _PaperPageState extends State<PaperPage> with Live {
   bool get _other => day.isAfter(plus(dayOf(clock()), 1));
   late String what = widget.what.isNotEmpty ? widget.what : widget.week ? 'week' : _other ? 'day' : day == dayOf(clock()) ? 'today' : 'tomorrow', who = widget.kid;
   bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final k in fam.kids) {
+      readFace(faceOf(k)).then((_) => mounted ? setState(() {}) : null).catchError((_) => null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

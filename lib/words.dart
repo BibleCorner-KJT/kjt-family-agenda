@@ -9,14 +9,81 @@ import 'package:intl/intl.dart';
 /// A language is offered as soon as its table lies in assets/lang. Arabic, Urdu and Persian run from right to left by themselves.
 const languages = {'en': 'English', 'ar': 'العربية', 'es': 'Español', 'fr': 'Français'};
 
-Map<String, String> _now = const {};
+/// What English says in Canada. The words in the code are only the numbers of things and never change, so every list stays as it is.
+const canadian = <String, String>{
+  'Courgettes': 'Zucchini',
+  'Aubergines': 'Eggplant',
+  'Crisps': 'Chips',
+  'Chips': 'Fries',
+  'Biscuits': 'Cookies',
+  'Minced beef': 'Ground beef',
+  'Minced chicken': 'Ground chicken',
+  'Minced lamb': 'Ground lamb',
+  'Tinned tomatoes': 'Canned tomatoes',
+  'Tinned salmon': 'Canned salmon',
+  'Tinned chickpeas': 'Canned chickpeas',
+  'Nappies': 'Diapers',
+  'Nappy cream': 'Diaper cream',
+  'Plasters': 'Adhesive bandages',
+  'Washing-up liquid': 'Dish soap',
+  'Washing powder': 'Laundry detergent',
+  'Laundry liquid': 'Liquid laundry detergent',
+  'Bin bags': 'Garbage bags',
+  'Trousers': 'Pants',
+  'Trainers': 'Running shoes',
+  'Jumper': 'Sweater',
+  'Torch': 'Flashlight',
+  'Petrol station': 'Gas station',
+  'Spanner': 'Wrench',
+  'Cling film': 'Plastic wrap',
+  'Baking paper': 'Parchment paper',
+  'Cornflour': 'Cornstarch',
+  'Rocket': 'Arugula',
+  'Beetroot': 'Beets',
+  'Sweetcorn': 'Corn',
+  'Wholemeal bread': 'Whole wheat bread',
+  'Ice lollies': 'Ice pops',
+  'Frozen prawns': 'Frozen shrimps',
+  'Secateurs': 'Pruning shears',
+  'Extension lead': 'Extension cord',
+  'Hand wash': 'Hand soap',
+  'Wall plugs': 'Wall anchors',
+  'Sticky tape': 'Tape',
+  'Hummus': 'Hommos',
+  'Baba ganoush': 'Baba ghanoush',
+  'Pita': 'Lebanese bread',
+  'Flat bread': 'Markouk',
+  'Coppa': 'Capocollo',
+  'Serrano ham': 'Jamón serrano',
+  'Tomato passata': 'Tomato sauce (passata)',
+  'Emmenthal': 'Emmenthal (Swiss cheese)',
+  'Red caviar': 'Red caviar (salmon roe)',
+  'Seeds': 'Garden seeds',
+  'Aubergine jam': 'Eggplant jam',
+  'Roti': 'Roti (chapati)',
+  'Egyptian bread': 'Egyptian bread (aish baladi)',
+  'Football': 'Soccer',
+  'Cinema': 'Movie theatre',
+  'Nursery': 'Daycare',
+  'Parents’ evening': 'Parent-teacher night',
+  'Town hall': 'City hall',
+  'School shop': 'School and office shop',
+  'Maths': 'Math',
+  'For example: Maths, page 42': 'For example: Math, page 42',
+  'Take out the rubbish': 'Take out the garbage',
+  'Aeroplane': 'Airplane',
+  'In the trolley: {0}': 'In the cart: {0}',
+  'Telephone': 'Phone number',
+};
+
+Map<String, String> _now = canadian;
 String lang = 'en';
 
 Future<void> useLanguage(String want) async {
   final l = want == 'auto' ? PlatformDispatcher.instance.locale.languageCode : want;
   lang = languages.containsKey(l) ? l : 'en';
   await initializeDateFormatting(lang);
-  _now = lang == 'en' ? const {} : {for (final e in (jsonDecode(await rootBundle.loadString('assets/lang/$lang.json')) as Map).entries) '${e.key}': '${e.value}'};
+  _now = lang == 'en' ? canadian : {for (final e in (jsonDecode(await rootBundle.loadString('assets/lang/$lang.json')) as Map).entries) '${e.key}': '${e.value}'};
 }
 
 /// {0}, {1} stand for what is filled in.

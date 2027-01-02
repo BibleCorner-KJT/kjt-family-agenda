@@ -5,7 +5,7 @@ import 'data.dart';
 import 'day.dart';
 import 'device.dart';
 import 'family.dart';
-import 'lists.dart' show flags;
+import 'lists.dart' show flags, nowCalled;
 import 'names.dart';
 import 'pics.dart';
 import 'themes.dart';
@@ -82,10 +82,10 @@ void say(String s, {Act? undo, (String, VoidCallback)? act}) {
 void tell(String s) => bar.currentState?.showSnackBar(SnackBar(content: Text(s), duration: const Duration(seconds: 6), persist: false, showCloseIcon: true));
 
 /// The picture that belongs to a name: a ready-made thing, or something typed that holds such a word ("2 brown breads").
-String? pictureOf(String title) {
+String? pictureOf(String title, {String id = ''}) {
   if (fam.parent) {
     // One that the family chose for a thing of its own.
-    final own = fam.main.items['pic:${_keys.putIfAbsent(title, () => keyOf(title))}'];
+    final own = fam.main.items['pic:${id.isNotEmpty ? id : _keys.putIfAbsent(title, () => keyOf(title))}'];
     if (own != null && !own.gone && own.s('p').isNotEmpty) return own.s('p');
   }
   if (_picsFor != lang) {
@@ -94,8 +94,8 @@ String? pictureOf(String title) {
     _keys.clear();
     _pics = {for (final e in pictures.entries) if (e.key != 'Other') ...{bare(e.key): e.value, bare(tr(e.key)): e.value}};
   }
-  return _found.putIfAbsent(title, () {
-    final k = keyOf(title);
+  return _found.putIfAbsent('$id\t$title', () {
+    final k = id.isNotEmpty ? id : keyOf(title);
     if (pictures[k] case final p?) return p;
     if (groupOf(k) case final g?) return pictures[g];
     final t = bare(title);
@@ -238,12 +238,12 @@ class PictureLine extends StatelessWidget {
 }
 
 /// The small picture beside a name. Without one for this name, the other one or nothing.
-Widget? pic(String title, {String? other, double size = 30}) {
-  final p = pictureOf(title) ?? other;
+Widget? pic(String title, {String? other, double size = 30, String id = ''}) {
+  final p = pictureOf(title, id: id) ?? other;
   return p == null ? null : ExcludeSemantics(child: Image.asset('assets/pics/$p.png', width: size, height: size, filterQuality: FilterQuality.medium));
 }
 
-Widget? picOf(Item i, {String? other, double size = 30}) => pic(i.s('g').isEmpty ? i.s('title') : i.s('g'), other: other, size: size);
+Widget? picOf(Item i, {String? other, double size = 30}) => pic(label(i), id: i.s('g').isEmpty ? '' : nowCalled[i.s('g')] ?? i.s('g'), other: other, size: size);
 
 /// The small flag of a food that clearly belongs to one country; null for all others.
 Widget? flagOf(String title) {
@@ -298,12 +298,15 @@ class Page1 extends StatelessWidget {
   final Widget? bottom;
   final Color? color;
 
+  /// Stays on top while the page is moved.
+  final Widget? over;
+
   /// The round button for something new.
   final (String, VoidCallback)? add;
 
   /// Without the wheel: in the settings themselves, and where nothing may be skipped.
   final bool wheel;
-  const Page1(this.title, this.children, {super.key, this.sub = '', this.actions = const [], this.bottom, this.color, this.add, this.wheel = true});
+  const Page1(this.title, this.children, {super.key, this.sub = '', this.actions = const [], this.bottom, this.color, this.over, this.add, this.wheel = true});
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +344,7 @@ class Page1 extends StatelessWidget {
                 for (final c in children) mid(SizedBox(width: double.infinity, child: c)),
               ]),
             ),
+            if (over != null) PositionedDirectional(start: 0, end: 0, top: 0, child: mid(over!)),
             if (add case final a?)
               PositionedDirectional(
                 end: 16, bottom: 14,
@@ -515,20 +519,70 @@ class Tick extends StatelessWidget {
       );
 }
 
+/// How many faces there are, and where each part begins.
+const faces = 48, faceParts = [(1, 'Dads'), (11, 'Mothers'), (21, 'Boys'), (29, 'Girls'), (37, 'Grandparents'), (41, 'Just for fun')];
+
+/// The face that somebody chose. That of a child lies in its own box, so that the child can choose it.
+int faceOf(Item p) {
+  final b = p.kind == 'profile' ? fam.boxes.values.where((b) => identical(b.items['profile'], p)).firstOrNull : p.b('child') ? fam.boxOf(p) : null;
+  final n = b != null ? b.items['face']?.n('n') ?? 0 : p.n('face');
+  return n > faces || n < 0 ? 0 : n;
+}
+
+/// All faces to choose from. What another one of the family has already is pale. Null when nothing was chosen.
+Future<int?> chooseFace(BuildContext context, int now, {Item? of}) {
+  final taken = {for (final p in fam.parent && !fam.lent ? fam.people : const <Item>[]) if (p.id != of?.id && faceOf(p) > 0) faceOf(p)};
+  return sheet<int>(context, tr('Choose a face'), (c, _) => [
+        for (final (i, (from, name)) in faceParts.indexed) ...[
+          Head(tr(name)),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (var n = from; n < (i + 1 < faceParts.length ? faceParts[i + 1].$1 : faces + 1); n++)
+              Semantics(
+                button: true, selected: n == now, enabled: !taken.contains(n), label: '${tr(name)} ${n - from + 1}',
+                child: InkWell(
+                  customBorder: const CircleBorder(), onTap: taken.contains(n) ? null : () => Navigator.pop(c, n),
+                  child: Opacity(
+                    opacity: taken.contains(n) ? .25 : 1,
+                    child: Container(width: 66, height: 66, padding: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle, color: n == now ? brand : card), child: Image.asset('assets/faces/$n.png', filterQuality: FilterQuality.medium)),
+                  ),
+                ),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 10),
+        Big.plain(tr('Only the letter'), () => Navigator.pop(c, 0)),
+      ]);
+}
+
+/// Two or three circles, one over the other.
+class Dots extends StatelessWidget {
+  final List<Item> l;
+  const Dots(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) => l.length == 1
+      ? Dot.of(l.first, size: 32)
+      : l.length > 2 ? Dot('${l.length}', tint, size: 32)
+      : SizedBox(width: 42, height: 34, child: Stack(children: [PositionedDirectional(start: 0, top: 0, child: Dot.of(l[0], size: 26)), PositionedDirectional(end: 0, bottom: 0, child: Dot.of(l[1], size: 26))]));
+}
+
 class Dot extends StatelessWidget {
   final String text;
   final Color color;
   final double size;
-  const Dot(this.text, this.color, {super.key, this.size = 36});
+
+  /// The number of a face; 0 shows the letter.
+  final int face;
+  const Dot(this.text, this.color, {super.key, this.size = 36, this.face = 0});
   factory Dot.of(Item? p, {double size = 36}) => p == null
       ? Dot(tr('All'), tint, size: size)
-      : Dot(p.s('name').isEmpty ? '?' : p.s('name').characters.first.toUpperCase(), kidColors[p.n('color') % kidColors.length], size: size);
+      : Dot(p.s('name').isEmpty ? '?' : p.s('name').characters.first.toUpperCase(), kidColors[p.n('color') % kidColors.length], size: size, face: faceOf(p));
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
         child: Container(
-          width: size, height: size, alignment: Alignment.center, padding: const EdgeInsets.all(5),
+          width: size, height: size, alignment: Alignment.center, padding: EdgeInsets.all(face > 0 ? size * .065 : 5),
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: FittedBox(child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * .45, height: 1.1, color: color.computeLuminance() > .35 ? onGold : Colors.white))),
+          // The ring keeps the colour of the person.
+          child: face > 0 ? Image.asset('assets/faces/$face.png', filterQuality: FilterQuality.medium) : FittedBox(child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * .45, height: 1.1, color: color.computeLuminance() > .35 ? onGold : Colors.white))),
         ),
       );
 }
@@ -657,19 +711,49 @@ class WhoTap extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () async {
-          final a = await sheet<String>(context, tr('Who does it?'), (c, _) => [
-                Rows([
-                  for (final p in fam.people) Line(p.s('name'), lead: Dot.of(p), end: who.contains(p.id) ? Icon(Icons.check_circle, color: brand) : null, tap: () => Navigator.pop(c, p.id)),
-                  Line(everyone ? tr('Everyone') : tr('Not decided'), lead: everyone ? Dot.of(null) : Icon(Icons.person_outline, size: 36, color: soft), end: who.isEmpty ? Icon(Icons.check_circle, color: brand) : null, tap: () => Navigator.pop(c, '')),
-                ]),
-              ]);
-          if (a != null) set([if (a.isNotEmpty) a]);
+          final now = [for (final p in l) p.id];
+          await sheet<void>(context, tr('Who does it?'), (c, again) {
+            void tap(String id) => again(() {
+                  id.isEmpty ? now.clear() : now.contains(id) ? now.remove(id) : now.add(id);
+                  set([...now]);
+                });
+            return [
+              Rows([
+                for (final p in fam.people) Line(p.s('name'), lead: Dot.of(p), end: now.contains(p.id) ? Icon(Icons.check_circle, color: brand) : null, tap: () => tap(p.id)),
+                Line(everyone ? tr('Everyone') : tr('Not decided'), lead: everyone ? Dot.of(null) : Icon(Icons.person_outline, size: 36, color: soft), end: now.isEmpty ? Icon(Icons.check_circle, color: brand) : null, tap: () => tap('')),
+              ]),
+              Text(tr('Several people are possible.'), style: small),
+              const SizedBox(height: 8),
+              Big.green(tr('Done'), () => Navigator.pop(c)),
+            ];
+          });
         },
         child: Semantics(
           button: true, label: '${tr('Who does it?')} ${l.isEmpty ? (everyone ? tr('Everyone') : tr('Not decided')) : [for (final p in l) p.s('name')].join(', ')}',
-          child: SizedBox(width: 44, height: 48, child: Center(child: l.length > 1 ? Dot('${l.length}', tint, size: 30) : l.isEmpty && !everyone ? Icon(Icons.person_add_alt, size: 25, color: soft) : Dot.of(l.firstOrNull, size: 30))),
+          child: SizedBox(width: 44, height: 48, child: Center(child: l.isNotEmpty ? Dots(l) : everyone ? Dot.of(null, size: 32) : Icon(Icons.person_add_alt, size: 25, color: soft))),
         ),
       ),
+    );
+  }
+}
+
+/// − 2 + : how many of it.
+class Stepper1 extends StatelessWidget {
+  final String qty, name;
+  final Color color, back;
+  final void Function(int) step;
+  final VoidCallback? more;
+  const Stepper1(this.qty, this.name, this.step, {super.key, required this.color, required this.back, this.more});
+  @override
+  Widget build(BuildContext context) {
+    Widget b(IconData i, String t, VoidCallback f) => Tooltip(message: t, child: InkWell(customBorder: const CircleBorder(), onTap: f, child: Semantics(button: true, label: t, child: SizedBox(width: 44, height: 46, child: Icon(i, color: color, size: 26)))));
+    return Material(
+      color: back, borderRadius: BorderRadius.circular(14),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        b(Icons.remove, tr('One fewer: {0}', [name]), () => step(-1)),
+        InkWell(onTap: more, borderRadius: BorderRadius.circular(10), child: Semantics(button: more != null, label: '${tr('How much?')} ${qty.isEmpty ? '1' : qty}', child: ExcludeSemantics(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 30, minHeight: 46, maxWidth: 110), child: Center(widthFactor: 1, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(qty.isEmpty ? '1' : qty, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 18)))))))),
+        b(Icons.add, tr('One more: {0}', [name]), () => step(1)),
+      ]),
     );
   }
 }

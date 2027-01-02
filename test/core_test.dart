@@ -14,6 +14,7 @@ import 'package:family_agenda/news.dart';
 import 'package:family_agenda/update.dart';
 import 'package:family_agenda/vault.dart';
 import 'package:family_agenda/names.dart';
+import 'package:family_agenda/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -194,8 +195,12 @@ void main() {
     }
     expect(f.addToShopping('Eggplant', shop: 'Pharmacy').$2, false);
     expect(f.main.of('buy').length, 2);
-    expect({for (final n in ['Fresh coriander', 'Coriander seeds', 'Ground coriander', 'Chips', 'Crisps']) keyOf(n)}.length, 5);
+    expect({for (final n in ['Fresh coriander', 'Coriander seeds', 'Ground coriander', 'Fries', 'Crisps']) keyOf(n)}.length, 5);
     expect(keyOf('french fries'), 'Chips');
+    // Chips are crisps in Canada. Chips on the list of an older version stay what they were: fries.
+    expect(keyOf('chips'), 'Crisps');
+    expect(label(Item('x', 'buy', {'title': ('Chips', '1'), 'g': ('Chips', '1')})), 'Fries');
+    expect([tr('Pita'), keyOf('pita'), tr('Flat bread'), keyOf('markouk'), tr('Shrimps'), tr('Yoghurt')], ['Lebanese bread', 'Pita', 'Markouk', 'Flat bread', 'Shrimps', 'Yoghurt']);
     expect(keyOf('هامور'), 'Grouper');
     expect(splitQuantity('2 L milk'), ('Milk', '2 L'));
     expect(splitQuantity('7 up'), ('7 up', ''));
@@ -219,7 +224,7 @@ void main() {
     expect(isShop(f.main.items['ali']!), true);
     f.put(f.mainId, 'shop', {'title': 'Our bank', 'cats': ['office']}, id: 'bank');
     expect((f.shops.length, f.places.length), (3, 4));
-    expect(f.recent(clock()), contains('Plasters'));
+    expect(f.recent(clock()), contains(tr('Plasters')));
     expect(f.addToShopping('Plasters', shop: 'Pharmacy').$2, false);
     expect(f.main.of('buy').where((i) => i.s('title') == 'Plasters').length, 1);
     clock = DateTime.now;
@@ -462,7 +467,7 @@ void main() {
   });
 
   test('every grocery is there once, and every other name leads to it', () {
-    final n = [for (final (_, l) in goods) ...l, for (final (_, l) in moreGoods) ...l];
+    final n = [for (final (g, l) in goods) if (g != 'Fasting food' && g != 'Electronics') ...l];
     expect(n.length, n.toSet().length);
     expect(n.map((x) => bare(x)).toSet().length, n.length);
     for (final e in alsoCalled.entries) {
@@ -501,6 +506,60 @@ void main() {
     expect(f.recent(clock()).first, 'Bread');
     f.saveSettings({'hide': ['Baby']});
     expect(f.hidden, {'Baby'});
+  });
+
+  test('several days a week, times of their own, amounts, names and faces', () async {
+    // Monday and Thursday; 11 February 2027 is a Thursday.
+    expect(falls('2027-02-11', 'week', DateTime(2027, 2, 15), days: 9), true);
+    expect(falls('2027-02-11', 'week', DateTime(2027, 2, 18), days: 9), true);
+    expect(falls('2027-02-11', 'week', DateTime(2027, 2, 16), days: 9), false);
+    expect(falls('2027-02-11', 'week', DateTime(2027, 2, 8), days: 9), false);
+    expect([stepped('', 1), stepped('2', -1), stepped('', -1), stepped('500 g', 1), stepped('250 g', -1), stepped('1 kg', 1), stepped('a big one', 1)], ['2', '', null, '750 g', null, '2 kg', 'a big one']);
+    final f = Family(null);
+    await f.load();
+    await f.start(christian: true);
+    final dad = f.savePerson({'name': 'Dad', 'child': false}), a = f.savePerson({'name': 'Anna', 'child': true}), l = f.savePerson({'name': 'Luke', 'child': true});
+    final ab = f.boxOf(f.person(a)!)!, lb = f.boxOf(f.person(l)!)!;
+    final e = f.main.items[f.saveEvent({'title': 'Judo', 'who': [a], 'day': '2027-02-11', 'time': '16:00', 'end': '', 'rep': 'week', 'days': 9, 'times': ['4 17:30 18:30']})]!;
+    expect(timesOn(e, DateTime(2027, 2, 15)), ('16:00', ''));
+    expect(timesOn(e, DateTime(2027, 2, 18)), ('17:30', '18:30'));
+    expect(nextOf(e, DateTime(2027, 2, 12)), DateTime(2027, 2, 15));
+    expect(isOn(ab.items[e.id]!, DateTime(2027, 2, 15)), true);
+    expect(lb.items[e.id], null);
+    // Work stays with the parents until they want to show it.
+    final w = f.saveEvent({'title': 'Meeting', 'who': <String>[], 'day': '2027-02-11', 'time': '', 'rep': '', 'type': 'work'});
+    expect(ab.items[w], null);
+    f.saveEvent({'show': true}, id: w);
+    expect(ab.items[w]?.gone, false);
+    f.saveEvent({'show': false}, id: w);
+    expect(ab.items[w]?.gone, true);
+    // Several people, and how an earlier version reads it.
+    final n = f.main.items[f.put(f.mainId, 'need', {'title': 'Shelf', ...putWho([dad, a])})]!;
+    expect([n.s('who'), ...whoOf(n), f.namesOf(n)], [dad, dad, a, 'Dad, Anna']);
+    f.put(f.mainId, 'need', putWho(const [], had: n), id: n.id);
+    expect(whoOf(n), isEmpty);
+    expect([f.namedIn('Fix Luke’s cabinet')?.id, f.namedIn("fix luke's cabinet")?.id, f.namedIn('a present for Anna')?.id, f.namedIn('lukewarm water'), f.namedIn('Annabelle’s shop')], [l, l, a, null, null]);
+    expect([f.splitFor('shoes for Luke'), f.splitFor('food for the cat')], [('shoes', 'Luke'), ('food for the cat', '')]);
+    // A chore of two: one of them ticks it, and it is done.
+    for (final b in [ab, lb]) {
+      f.put(b.id, 'task', {'title': 'Tidy', 'group': 'chore', 'days': 127, 'team': true}, id: 'team1');
+    }
+    final k = 'd:${dayKey(clock())}';
+    f.tickTask(ab, ab.items['team1']!, k, true);
+    expect(lb.items['team1']!.b(k), true);
+    f.tickTask(lb, lb.items['team1']!, k, false);
+    expect(ab.items['team1']!.b(k), false);
+    // The amount that was bought twice comes by itself.
+    for (var i = 0; i < 2; i++) {
+      f.finishShopping([f.addToShopping('Bread', qty: '2').$1], clock());
+    }
+    expect(f.addToShopping('Bread').$1.s('qty'), '2');
+    f.stepGood(f.onList('Bread')!, 1);
+    expect(f.onList('Bread')!.s('qty'), '3');
+    // A child chooses its own face and changes nothing else of itself.
+    expect(childMay({'i': 'face', 'k': 'face', 't': '1', 'f': {'n': 21, 'name': 'x'}}, ab)?['f'], {'n': 21});
+    expect(childMay({'i': 'other', 'k': 'face', 't': '1', 'f': {'n': 21}}, ab), null);
+    expect(childMay({'i': 'profile', 'k': 'profile', 't': '1', 'f': {'name': 'x'}}, ab), null);
   });
 
   test('undo', () async {

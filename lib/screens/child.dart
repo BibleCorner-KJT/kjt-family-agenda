@@ -143,7 +143,7 @@ class ChildHome extends Screen {
     List<Widget> group(String g, String name, {String? day}) {
       final k = day ?? today, l = fam.tasksOn(box, day == null ? dayOf(now) : bd, g);
       final pack = g == 'bag' ? fam.packOn(box, bd) : const <Item>[];
-      return l.isEmpty && pack.isEmpty ? const [] : [head(name), for (final h in pack) job(h, h.s('title'), tr('Homework'), h.b('packed'), () => fam.put(box.id, 'homework', {'packed': !h.b('packed')}, id: h.id)), for (final t in l) job(t, label(t), '', t.b('d:$k'), () => fam.put(box.id, 'task', {'d:$k': !t.b('d:$k')}, id: t.id))];
+      return l.isEmpty && pack.isEmpty ? const [] : [head(name), for (final h in pack) job(h, h.s('title'), tr('Homework'), h.b('packed'), () => fam.put(box.id, 'homework', {'packed': !h.b('packed')}, id: h.id)), for (final t in l) job(t, label(t), t.l('with').isEmpty ? '' : tr('together with {0}', [t.l('with').join(', ')]), t.b('d:$k'), () => fam.tickTask(box, t, 'd:$k', !t.b('d:$k')))];
     }
 
     final early = now.hour < 12, parts = [
@@ -201,7 +201,13 @@ class ChildHome extends Screen {
       else
         for (final d in deeds) job(d, label(d), '', d.b('done'), () => fam.put(box.id, 'deed', {'done': !d.b('done'), 'day': today}, id: d.id)),
       const SizedBox(height: 8),
-      if (events.isNotEmpty) ...[head(tr('Where I go')), Rows([for (final (d, e) in events) Line(label(e), pic: picOf(e, other: 'pin'), sub: [nearDay(d, now), if (e.s('place').isNotEmpty) e.s('place')].join(', '), right: e.s('time'))])],
+      if (events.isNotEmpty) ...[head(tr('Where I go')), Rows([for (final (d, e) in events) Line(label(e), pic: picOf(e, other: 'pin'), sub: [nearDay(d, now), if (e.s('place').isNotEmpty) e.s('place')].join(', '), right: timesOn(e, d).$1)])],
+      const SizedBox(height: 8),
+      if (p != null)
+        Rows([Line(faceOf(p) == 0 ? tr('Choose your face') : tr('Another face'), lead: Dot.of(p, size: 46), end: Icon(Icons.chevron_right, color: soft), tap: () async {
+          final n = await chooseFace(context, faceOf(p), of: fam.person(box.child));
+          if (n != null) fam.put(box.id, 'face', {'n': n}, id: 'face');
+        })]),
     ]);
   }
 

@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart' show Hmac, Pbkdf2, SecretKey;
 import 'package:flutter/foundation.dart';
 
 import 'data.dart';
+import 'day.dart' show DayOfFamily;
 import 'lists.dart' show bills;
 import 'locks.dart';
 import 'vault.dart';
@@ -326,8 +327,9 @@ class Family extends ChangeNotifier {
   void _copyEvent(Item e) {
     for (final k in kids) {
       final b = boxOf(k)!, who = e.l('who');
-      if (!e.gone && (who.isEmpty || who.contains(k.id))) {
-        put(b.id, 'event', {for (final x in ['title', 'day', 'time', 'rep', 'type']) x: e.s(x), for (final x in ['g', 'end', 'place']) if (e.s(x).isNotEmpty || b.items[e.id]?.f.containsKey(x) == true) x: e.s(x), if (e.l('skip').isNotEmpty) 'skip': e.l('skip'), 'all': who.isEmpty, 'x': false}, id: e.id);
+      // The work of the parents stays with the parents, unless they want to show it.
+      if (!e.gone && (who.isEmpty ? e.s('type') != 'work' || e.b('show') : who.contains(k.id))) {
+        put(b.id, 'event', {for (final x in ['title', 'day', 'time', 'rep', 'type']) x: e.s(x), for (final x in ['g', 'end', 'place']) if (e.s(x).isNotEmpty || b.items[e.id]?.f.containsKey(x) == true) x: e.s(x), if (e.l('skip').isNotEmpty) 'skip': e.l('skip'), if (e.n('days') > 0 || b.items[e.id]?.f.containsKey('days') == true) 'days': e.n('days'), if (e.l('times').isNotEmpty || b.items[e.id]?.f.containsKey('times') == true) 'times': e.l('times'), 'all': who.isEmpty, 'x': false}, id: e.id);
       } else if (b.items[e.id] case final c? when !c.gone) {
         put(b.id, 'event', {'x': true}, id: e.id);
       }
@@ -1174,6 +1176,7 @@ class Family extends ChangeNotifier {
         wantSnap.add(b);
       }
     }
+    if (parent) shareTicks();
     final more = await _send();
     if (parent) {
       for (final b in boxes.keys) {

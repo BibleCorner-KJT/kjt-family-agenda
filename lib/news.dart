@@ -19,9 +19,9 @@ import 'words.dart';
       buy.add(label(i));
     } else if (i.kind == 'event') {
       // What is over already is no news.
-      final d = nextFall(i.s('day'), i.s('rep'), dayOf(now), skip: i.l('skip'));
+      final d = nextOf(i, dayOf(now));
       if (d == null) continue;
-      lines.add([label(i), nearDay(d, now), if (i.s('time').isNotEmpty) i.s('time')].join(', '));
+      lines.add([label(i), nearDay(d, now), if (timesOn(i, d).$1.isNotEmpty) timesOn(i, d).$1].join(', '));
     } else if (i.kind == 'ask') {
       if (i.s('state').isNotEmpty) continue;
       lines.add('${tr('{0} asks', [kid])}: ${i.s('text')}');

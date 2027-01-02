@@ -14,14 +14,14 @@ Map<String, String> _ids = const {}, _own = const {};
 
 /// Everything that can be tapped, in the order of the lists. English is the number that never changes.
 final everything = <String>{
-  for (final (_, l) in goods) ...l, for (final (_, l) in moreGoods) ...l,
+  for (final (_, l) in goods) ...l,
   ...shopKinds, for (final (_, _, l) in placeGroups) ...l, ...morning, ...evening, ...chores, ...bag, ...homeNeeds, ...places, ...churchPlaces, ...deeds, ...churchDeeds, ...olderNames,
 };
 
 void _ready() {
   if (_for == lang) return;
   _for = lang;
-  // The language of the person comes last and wins: French chips are crisps, not fries.
+  // The language of the person comes last and wins: chips in Canada and in France are not fries.
   _own = {for (final n in everything) bare(n): n, for (final n in everything) bare(tr(n)): n};
   _ids = {for (final e in alsoCalled.entries) for (final a in e.value) bare(a): e.key, ..._own};
 }
@@ -64,7 +64,10 @@ String kindText(Item p) => [
 /// The name to show. Ready-made things change with the language, own words never.
 String label(Item i) => i.s('g').isEmpty ? i.s('title') : tr(nowCalled[i.s('g')] ?? i.s('g'));
 
-final _groceries = [for (final (_, l) in goods) ...l, for (final (_, l) in moreGoods) ...l];
+/// "2 × Milk": the number stands in front, where it is seen first.
+String goodName(Item i) => switch (pieces(i.s('qty'))) { final n? when n > 1 => '$n × ${label(i)}', _ => label(i) };
+
+final _groceries = {for (final (_, l) in goods) ...l}.toList();
 
 /// Groceries for these letters, the best first.
 List<String> findGoods(String q) => _find(q, _groceries);
@@ -85,14 +88,35 @@ List<String> _find(String q, List<String> all) {
 
   final l = <(int, int, String)>[];
   for (final (i, g) in all.indexed) {
-    final r = [rank(tr(g)), for (final a in [if (lang != 'en') g, ...?alsoCalled[g]]) if (rank(a) case final r?) r + 1].whereType<int>();
+    final r = [rank(tr(g)), for (final a in [if (tr(g) != g) g, ...?alsoCalled[g]]) if (rank(a) case final r?) r + 1].whereType<int>();
     if (r.isNotEmpty) l.add((r.reduce((a, b) => a < b ? a : b), i, g));
   }
   l.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
   return [for (final (_, _, g) in l) g];
 }
 
-final _much = RegExp(r'^(\d+(?:[.,]\d+)?\s*(?:kg|g|l|ml|litres?|liters?|bags?|packs?|bottles?|cartons?|tins?|cans?|boxes|box|jars?|x)?)\s+(?:of\s+)?(\D.*)$', caseSensitive: false);
+final _much = RegExp(r'^(\d+(?:[.,]\d+)?\s*(?:kg|g|l|ml|litres?|liters?|bags?|packs?|bottles?|cartons?|tins?|cans?|boxes|box|jars?|lbs?|oz|x)?)\s+(?:of\s+)?(\D.*)$', caseSensitive: false);
+
+/// How many more or fewer: 1, 2, 3; in steps of 250 g; 1 kg, 2 kg. Null takes it off the list. Words stay as they are.
+String? stepped(String qty, int by) {
+  final m = RegExp(r'^(\d+(?:[.,]\d+)?)\s*(.*)$').firstMatch(qty.trim());
+  if (m == null) return qty.trim().isEmpty ? (by > 0 ? '2' : null) : (by > 0 ? qty : null);
+  final n = double.parse(m[1]!.replaceAll(',', '.')), unit = m[2]!, u = unit.toLowerCase(), step = u == 'g' || u == 'ml' ? 250 : 1, to = (by > 0 && n < step && step == 1 ? 0 : n) + by * step;
+  if (to <= 0) return null;
+  final t = to == to.roundToDouble() ? '${to.round()}' : '$to';
+  return unit.isEmpty ? (t == '1' ? '' : t) : '$t $unit';
+}
+
+/// Only a number of pieces; empty is one piece. Null for weights and words.
+int? pieces(String qty) => qty.trim().isEmpty ? 1 : int.tryParse(qty.trim());
+
+/// Amounts that suit this thing.
+List<String> amountsFor(String id, {bool pounds = false}) {
+  const byWeight = {'Vegetables', 'Fruit', 'Cheese', 'Chicken and poultry', 'Meat', 'Ham and cold cuts', 'Fish and seafood', 'Nuts and dried fruit'};
+  const byLitre = {'Milk', 'Laban', 'Kefir', 'Oil', 'Olive oil', 'Water', 'Sparkling water', 'Juice', 'Plant milk', 'Oat milk', 'Soy milk', 'Almond milk'};
+  final g = goods.where((g) => g.$2.contains(id)).firstOrNull?.$1;
+  return byLitre.contains(id) ? const ['1 L', '2 L', '4 L'] : byWeight.contains(g) ? (pounds ? const ['1 lb', '2 lb', '3 lb', '5 lb'] : const ['250 g', '500 g', '1 kg', '2 kg']) : const ['1', '2', '3', '6', '12'];
+}
 
 /// "2 L milk" is milk, 2 L. Only when the rest is surely a grocery; everything else stays as it was typed.
 (String, String) splitQuantity(String t) {

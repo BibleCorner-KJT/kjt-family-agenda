@@ -64,7 +64,8 @@ class Settings extends Screen {
       ],
       if (fam.parent) ...[
         Head(tr('Shopping')),
-        Rows([Line(tr('What we never buy'), sub: fam.hidden.isEmpty ? tr('For example Baby or Pets. These groups are then not shown.') : fam.hidden.map(tr).join(', '), lead: Icon(Icons.visibility_off_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => _never(context))]),
+        Rows([Line(tr('What we never buy'), sub: fam.hidden.isEmpty ? tr('For example Baby or Pets. These groups are then not shown.') : fam.hidden.map(tr).join(', '), lead: Icon(Icons.visibility_off_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => _never(context)),
+          Line(tr('Weights'), sub: tr('For meat, cheese, vegetables'), lead: Icon(Icons.scale_outlined, color: brand), right: fam.pounds ? 'lb' : 'kg, g', rightColor: brand, tap: () => fam.saveSettings({'weight': fam.pounds ? 'kg' : 'lb'}))]),
       ],
       if (languages.length > 1) ...[
         Head(tr('Language')),
@@ -275,8 +276,12 @@ class Swatch3 extends StatelessWidget {
 Future<void> editPerson(BuildContext context, {Item? p, bool? child, String role = ''}) {
   final name = TextEditingController(text: p?.s('name') ?? '');
   final have = {for (final x in fam.people) x.s('role')};
-  var kid = p?.b('child') ?? child ?? true, as = p?.s('role') ?? role, color = p?.n('color') ?? fam.people.length % kidColors.length, bday = p?.s('bday') ?? '', nday = p?.s('nday') ?? '', busy = false;
-  return sheet(context, p == null ? (child == true ? tr('New child') : role.isNotEmpty ? tr(parents[role]!.$1) : tr('New in the family')) : p.s('name'), (c, set) {
+  var kid = p?.b('child') ?? child ?? true, as = p?.s('role') ?? role, color = p?.n('color') ?? fam.people.length % kidColors.length, face = p == null ? 0 : faceOf(p), bday = p?.s('bday') ?? '', nday = p?.s('nday') ?? '', busy = false;
+  return sheet(context, p == null ? (child == true ? tr('New child') : role.isNotEmpty ? tr(parents[role]!.$1) : tr('New in the family')) : p.s('name'), foot: (c, set) => Big.green(tr('Save'), name.text.trim().isEmpty ? null : () {
+    final was = p == null ? 0 : faceOf(p), id = fam.savePerson({if (!kid && face != was) 'face': face, 'name': name.text.trim(), 'child': kid, if (as.isNotEmpty || p != null && p.f.containsKey('role')) 'role': as, 'color': color, 'bday': bday, 'nday': nday}, id: p?.id);
+    if (kid && face != was) fam.put(fam.boxOf(fam.person(id)!)!.id, 'face', {'n': face}, id: 'face');
+    Navigator.pop(c);
+  }), (c, set) {
     Widget date(String t, String v, void Function(String) f) => Big.plain(v.isEmpty ? t : '$t: ${monthDay(DateTime(2024, int.parse(v.substring(0, 2)), int.parse(v.substring(3))))}', () async {
           final d = await askDay(c, v.isEmpty ? DateTime(clock().year, 6, 15) : DateTime(clock().year, int.parse(v.substring(0, 2)), int.parse(v.substring(3))));
           // Only the day and the month are kept, never the year of birth.
@@ -301,13 +306,14 @@ Future<void> editPerson(BuildContext context, {Item? p, bool? child, String role
             ),
           ),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
+      Rows([Line(tr('Face'), lead: Dot(name.text.trim().isEmpty ? '?' : name.text.trim().characters.first.toUpperCase(), kidColors[color], size: 48, face: face), right: face == 0 ? tr('Choose') : tr('Change'), rightColor: brand, tap: () async {
+        final n = await chooseFace(c, face, of: p);
+        if (n != null && c.mounted) set(() => face = n);
+      })]),
+      const SizedBox(height: 4),
       date(tr('Birthday'), bday, (v) => bday = v),
       if (fam.christian) date(tr('Name day'), nday, (v) => nday = v),
-      Big.green(tr('Save'), name.text.trim().isEmpty ? null : () {
-        fam.savePerson({'name': name.text.trim(), 'child': kid, if (as.isNotEmpty || p != null && p.f.containsKey('role')) 'role': as, 'color': color, 'bday': bday, 'nday': nday}, id: p?.id);
-        Navigator.pop(c);
-      }),
       if (p != null && (kid || fam.people.length > 1))
         Big.plain(tr('Take out of the family'), busy ? null : () async {
           if (!await sure(c, tr('Take {0} out?', [p.s('name')]), tr('Homework, stars and phones of {0} are taken out too. This cannot be undone.', [p.s('name')]), tr('Yes, take out'))) return;

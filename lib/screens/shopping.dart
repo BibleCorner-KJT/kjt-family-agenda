@@ -36,17 +36,24 @@ class GoodLine extends StatelessWidget {
   final Item i;
   final bool under;
   const GoodLine(this.i, {super.key, this.under = false});
-  String get who => fam.nameOf(i.s('who'));
+  String get who => fam.namesOf(i);
   @override
   Widget build(BuildContext context) {
     void tick() => fam.step(() => fam.put(fam.mainId, 'buy', {'cart': !i.b('cart')}, id: i.id));
-    return Line(label(i), pic: picOf(i, other: 'basket', size: under ? 26 : 30), under: under, struck: i.b('cart'), flag: flagOf(label(i)),
-        sub: [if (i.s('qty').isNotEmpty) i.s('qty'), if (who.isNotEmpty) who, if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')]), if (!under && i.n('every') > 0) tr('comes back')].join(', '),
+    return Line(goodName(i), pic: picOf(i, other: 'basket', size: under ? 26 : 30), under: under, struck: i.b('cart'), flag: flagOf(label(i)),
+        sub: [if (under && pieces(i.s('qty')) == null) i.s('qty'), if (who.isNotEmpty) who, if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')]), if (!under && i.n('every') > 0) tr('comes back')].join(', '),
         lead: Tick(i.b('cart'), label(i), tick, size: under ? 26 : 30), tap: tick,
         end: under ? null : Row(mainAxisSize: MainAxisSize.min, children: [
           // What belongs to a shop is done by whoever goes there.
-          if (who.isNotEmpty || fam.main.items[i.s('shop')]?.gone != false) WhoTap([i.s('who')], (w) => fam.step(() => fam.put(fam.mainId, 'buy', {'who': w.firstOrNull ?? ''}, id: i.id))),
-          IconButton(icon: Icon(Icons.more_horiz, color: soft), tooltip: tr('Change'), onPressed: () => editGood(context, i)),
+          if (who.isNotEmpty || fam.main.items[i.s('shop')]?.gone != false) WhoTap(whoOf(i), (w) => fam.step(() => fam.put(fam.mainId, 'buy', putWho(w, had: i), id: i.id))),
+          // How many: always to be seen, and one tap away from everything else about it.
+          Tooltip(message: tr('Change'), child: InkWell(
+            borderRadius: BorderRadius.circular(12), onTap: () => editGood(context, i),
+            child: Semantics(button: true, label: '${tr('Change')}, ${label(i)}, ${i.s('qty').isEmpty ? '1' : i.s('qty')}', child: ExcludeSemantics(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 44, minHeight: 48, maxWidth: 76), child: Center(widthFactor: 1, child: Container(
+              constraints: const BoxConstraints(minWidth: 36), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
+              child: Text(i.s('qty').isEmpty ? '1' : i.s('qty'), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textScaler: capped(context, 1.2), style: TextStyle(fontWeight: FontWeight.w800, color: brand)),
+            ))))),
+          )),
         ]));
   }
 }
@@ -68,19 +75,20 @@ Future<void> finishShop(BuildContext context, Item? s, List<Item> goods) async {
 
 Future<void> editGood(BuildContext context, Item i) {
   final title = TextEditingController(text: label(i)), qty = TextEditingController(text: i.s('qty')), why = TextEditingController(text: i.s('why'));
-  var shop = i.s('shop'), who = i.s('who'), every = i.s('rep') == 'month' ? 'month' : '${i.n('every')}';
+  final who = whoOf(i);
+  var shop = i.s('shop'), every = i.s('rep') == 'month' ? 'month' : '${i.n('every')}';
   return sheet(context, label(i), (c, set) => [
         TextField(controller: title, decoration: InputDecoration(hintText: tr('What?')), onChanged: (_) => set(() {})),
         PictureLine(title.text, () => set(() {})),
         const SizedBox(height: 10),
-        TextField(controller: qty, decoration: InputDecoration(hintText: tr('How much? For example 2 bags'))),
+        ...howMuch(keyOfItem(i), qty, set),
         const SizedBox(height: 10),
         TextField(controller: why, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What for? For example Sunday lunch'))),
         Head(tr('Where?')),
         Pick([('', tr('Any shop')), for (final s in fam.shops) (s.id, label(s))], (s) => s == (fam.main.items[shop]?.gone == false ? shop : ''), (s) => set(() => shop = s)),
         Head(tr('How often?')),
         Pick([for (final (d, n) in backs) (d, tr(n)), if (!backs.any((b) => b.$1 == every)) (every, tr('Every {0} days', [every]))], (d) => d == every, (d) => set(() => every = d)),
-        ...whoDoes(who, (w) => set(() => who = w)),
+        ...whoDoes(who, set),
         const SizedBox(height: 12),
         Big.green(tr('Save'), () {
           if (title.text.trim().isNotEmpty) {
@@ -88,7 +96,7 @@ Future<void> editGood(BuildContext context, Item i) {
               fam.put(fam.mainId, 'buy', {
                 if (title.text.trim() != label(i)) ...named(title.text), 'qty': qty.text.trim(), 'every': every == 'month' ? 31 : int.parse(every),
                 if (why.text.isNotEmpty || i.s('why').isNotEmpty) 'why': why.text.trim(), if (every == 'month' || i.s('rep').isNotEmpty) 'rep': every == 'month' ? 'month' : '',
-                if (who.isNotEmpty || i.f.containsKey('who')) 'who': who,
+                ...putWho(who, had: i),
               }, id: i.id);
               if (shop != i.s('shop')) fam.moveToShop(i, shop);
             });
@@ -103,10 +111,66 @@ Future<void> editGood(BuildContext context, Item i) {
       ]);
 }
 
-/// The same question for everything that is to be done.
-List<Widget> whoDoes(String who, void Function(String) set) => fam.people.length < 2
+/// The same question for everything that is to be done. Several people are possible.
+List<Widget> whoDoes(List<String> who, StateSetter set) => fam.people.length < 2
     ? const []
-    : [Head(tr('Who does it?')), Pick([('', tr('Not decided')), for (final p in fam.people) (p.id, p.s('name'))], (p) => p == who, set)];
+    : [Head(tr('Who does it?')), Pick([('', tr('Not decided')), for (final p in fam.people) (p.id, p.s('name'))], (p) => p.isEmpty ? who.isEmpty : who.contains(p), (p) => set(() => p.isEmpty ? who.clear() : who.contains(p) ? who.remove(p) : who.add(p)))];
+
+/// How much of it: − 1 +, a few amounts that suit it, or own words.
+List<Widget> howMuch(String id, TextEditingController qty, StateSetter set) => [
+      Row(children: [
+        Stepper1(qty.text, tr(id), (n) => set(() => qty.text = stepped(qty.text, n) ?? qty.text), color: brand, back: card),
+        const SizedBox(width: 10),
+        Expanded(child: TextField(controller: qty, decoration: InputDecoration(hintText: tr('or: a big one')), onChanged: (_) => set(() {}))),
+      ]),
+      const SizedBox(height: 8),
+      Pick([for (final a in amountsFor(id, pounds: fam.pounds)) (a, a)], (a) => a == (qty.text.trim().isEmpty ? '1' : qty.text.trim()), (a) => set(() => qty.text = a == '1' ? '' : a)),
+    ];
+
+/// Only the amount of something on the list.
+Future<void> askMuch(BuildContext context, Item i) {
+  final qty = TextEditingController(text: i.s('qty'));
+  return sheet(context, label(i), (c, set) => [
+        ...howMuch(keyOfItem(i), qty, set),
+        const SizedBox(height: 12),
+        Big.green(tr('Save'), () {
+          fam.step(() => fam.put(fam.mainId, 'buy', {'qty': qty.text.trim()}, id: i.id));
+          Navigator.pop(c);
+        }),
+      ]);
+}
+
+/// Goods as buttons. What is on the list shows − 1 + in its place.
+class GoodsPick extends StatelessWidget {
+  final List<String> all;
+  final Map<String, Item> on;
+  final void Function(String) add;
+  const GoodsPick(this.all, this.on, this.add, {super.key});
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final g in all)
+          if (on[g] case final i? when !i.gone)
+            Material(
+              color: brand, borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 4, 2),
+                child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (pic(tr(g), id: g, size: 28) case final p?) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: p),
+                    Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(end: 4, top: 10, bottom: 10), child: Text(tr(g), style: TextStyle(fontWeight: FontWeight.w800, color: onBrand)))),
+                    if (flagOf(tr(g)) case final f?) Padding(padding: const EdgeInsetsDirectional.only(start: 3, end: 2), child: f),
+                  ]),
+                  Stepper1(i.s('qty'), tr(g), (n) {
+                    final s = fam.stepGood(i, n);
+                    if (i.gone) say(tr('Taken off the list: {0}', [tr(g)]), undo: s);
+                  }, color: onBrand, back: Colors.transparent, more: () => askMuch(context, i)),
+                ]),
+              ),
+            )
+          else
+            Pick([(g, tr(g))], (_) => false, add, pics: true),
+      ]);
+}
 
 /// Type and press enter, again and again; or tap what was bought before.
 class QuickAdd extends StatefulWidget {
@@ -145,8 +209,9 @@ class QuickAddState extends State<QuickAdd> with Live {
       var n = 0;
       final s = fam.step(() {
         for (final x in l) {
-          final (t, q) = splitQuantity(x);
-          if (!fam.addToShopping(t, shop: widget.shop, qty: q).$2) n++;
+          final (y, whom) = fam.splitFor(x);
+          final (t, q) = splitQuantity(y);
+          if (!fam.addToShopping(t, shop: widget.shop, qty: q, why: whom).$2) n++;
         }
       });
       text.clear();
@@ -159,9 +224,11 @@ class QuickAddState extends State<QuickAdd> with Live {
     }
     if (l.isEmpty) return;
     typed = l.single;
-    final (t, q) = splitQuantity(typed);
+    // "shoes for Mary": the list knows for whom.
+    final (what, whom) = fam.splitFor(typed);
+    final (t, q) = splitQuantity(what);
     late (Item, bool) r;
-    fam.step(() => r = fam.addToShopping(t, shop: widget.shop, qty: q));
+    fam.step(() => r = fam.addToShopping(t, shop: widget.shop, qty: q, why: whom));
     if (r.$2) {
       final i = r.$1, c = nav.currentContext;
       if (q.isNotEmpty && q.toLowerCase() != i.s('qty').toLowerCase()) {
@@ -179,7 +246,7 @@ class QuickAddState extends State<QuickAdd> with Live {
 
   @override
   Widget build(BuildContext context) {
-    final now = clock(), q = splitQuantity(last).$1, found = findGoods(q), on = {for (final i in fam.toBuy(now, shop: widget.shop)) keyOfItem(i)};
+    final now = clock(), q = splitQuantity(last).$1, found = findGoods(q), on = {for (final i in fam.toBuy(now, shop: widget.shop)) keyOfItem(i): i};
     final sold = widget.shop == null || fam.main.items[widget.shop] == null ? const <String>{} : sells(fam.main.items[widget.shop]!);
     // A butcher does not offer shampoo that was bought before.
     final before = q.isNotEmpty ? const <String>[] : [for (final g in fam.recent(now, n: 30)) if (sold.isEmpty || sold.contains(groupOf(keyOf(g)))) g].take(8).toList();
@@ -204,7 +271,7 @@ class QuickAddState extends State<QuickAdd> with Live {
           ]),
         ),
       if (unknown.isNotEmpty && q.isEmpty) PicturesFor(unknown, done: () => mounted ? setState(() => unknown = '') : null),
-      if (found.isNotEmpty) Pick([for (final g in all ? found : found.take(8)) (g, tr(g))], (g) => on.contains(g), (g) => add('$first${splitQuantity(last).$2.isEmpty ? '' : '${splitQuantity(last).$2} '}${tr(g)}'), pics: true),
+      if (found.isNotEmpty) GoodsPick([...all ? found : found.take(8)], on, (g) => add('$first${splitQuantity(last).$2.isEmpty ? '' : '${splitQuantity(last).$2} '}${tr(g)}')),
       if (found.length > 8 && !all) SeeAll(found.length, () => setState(() => all = true)),
       if (before.isNotEmpty) ...[Text(tr('What you buy most'), style: small), const SizedBox(height: 6), Pick([for (final g in before) (g, g)], (_) => false, add, pics: true)],
       const SizedBox(height: 6),
@@ -229,12 +296,26 @@ class _AddGoodsState extends State<AddGoods> with Live {
 
   @override
   Widget build(BuildContext context) {
-    final s = fam.main.items[widget.shop], here = fam.toBuy(clock(), shop: s == null && !widget.any ? null : widget.shop), on = {for (final i in here) keyOfItem(i)}, sold = s == null ? const <String>{} : sells(s);
-    final hide = s == null ? fam.hidden : const <String>{}, groups = [for (final g in goods) if (!hide.contains(g.$1) && (sold.isEmpty || sold.contains(g.$1))) g], any = s == null;
+    final s = fam.main.items[widget.shop], here = fam.toBuy(clock(), shop: s == null && !widget.any ? null : widget.shop), on = {for (final i in here) keyOfItem(i): i}, sold = s == null ? const <String>{} : sells(s);
+    final hide = s == null ? fam.hidden : const <String>{}, groups = [for (final g in shelves) if (!hide.contains(g.$1) && (sold.isEmpty || sold.contains(g.$1))) g], any = s == null;
+    // In a fast the food for it comes first.
+    if (any && fam.christian && fam.church(clock()).fast.index > 1) groups.sort((a, b) => (a.$1 == 'Fasting food' ? 0 : 1) - (b.$1 == 'Fasting food' ? 0 : 1));
     // A shop with a few groups shows them at once.
     bool isOpen(String n) => openGroup == null ? groups.length <= 3 : openGroup == n;
-    List<String> whole(String n) => [for (final (g, l) in goods) if (g == n) ...l, for (final (g, l) in moreGoods) if (g == n) ...l];
-    return Page1(any ? tr('Add to the list') : label(s), bottom: Big.green(here.isEmpty ? tr('Done') : tr('Done, {0} on the list', [here.length]), () => Navigator.pop(context)), [
+    return NotificationListener<ScrollUpdateNotification>(onNotification: (_) {
+      _look();
+      return false;
+    }, child: Page1(any ? tr('Add to the list') : label(s), bottom: Big.green(here.isEmpty ? tr('Done') : tr('Done, {0} on the list', [here.length]), () => Navigator.pop(context)), over: lost.isEmpty ? null : Padding(
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+      child: Material(
+        color: brand, borderRadius: BorderRadius.circular(18), elevation: 5,
+        child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => close(lost), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: Row(children: [
+          if (pic(lost) case final p?) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: p),
+          Expanded(child: Text(tr(lost), style: TextStyle(color: onBrand, fontWeight: FontWeight.w800, fontSize: 17))),
+          Icon(Icons.expand_less, color: onBrand, semanticLabel: tr('Close')),
+        ]))),
+      ),
+    ), [
       QuickAdd(key: quick, shop: any ? (widget.any ? '' : null) : s.id),
       if (any && fam.favs.isNotEmpty) ...[
         Head(tr('Favourite lists')),
@@ -245,18 +326,66 @@ class _AddGoodsState extends State<AddGoods> with Live {
                 tap: () => say(tr('{0} is on the list', [f.s('title')]), undo: fam.useFav(f, shop: widget.any ? '' : null))),
         ]),
       ],
-      for (final (name, _) in groups) ...[
-        Rows([
-          Line(tr(name), pic: pic(name), sub: [for (final g in whole(name)) if (on.contains(g)) tr(g)].join(', '), end: Icon(isOpen(name) ? Icons.expand_less : Icons.expand_more, color: brand), tap: () => setState(() => openGroup = isOpen(name) ? '' : name)),
-        ]),
-        if (isOpen(name)) Padding(padding: const EdgeInsets.only(bottom: 12, top: 4), child: PickFew([for (final g in whole(name)) (g, tr(g))], on.contains, (g) => quick.currentState?.add(tr(g)), pics: true)),
-      ],
+      for (final (name, first, parts) in groups) _group(name, first, parts, on, isOpen(name)),
       if (any) ...[
         const SizedBox(height: 8),
         Rows([Line(tr('New favourite list'), sub: tr('For example: weekly shop, barbecue. Later one tap adds all of it.'), lead: Icon(Icons.favorite_border, color: brand, size: 28), end: Icon(Icons.add, color: brand), tap: () => editFav(context))]),
         if (hide.isNotEmpty) Text(tr('Hidden in Settings: {0}', [hide.map(tr).join(', ')]), style: small),
       ],
-    ]);
+    ]));
+  }
+
+  /// A group: closed it is one line. Open it has a glowing frame, so that the eye finds it again.
+  Widget _group(String name, List<String> first, List<(String, List<String>)> parts, Map<String, Item> on, bool open) {
+    final all = {for (final (_, l) in parts) ...l}, few = all.length > first.length + 2 && !wide.contains(name);
+    void add(String g) => quick.currentState?.add(tr(g));
+    final line = Line(tr(name), pic: pic(name), sub: open ? '' : [for (final g in all) if (on[g] case final i?) pieces(i.s('qty')) == null ? '${tr(g)} ${i.s('qty')}' : goodName(i)].join(', '), end: Icon(open ? Icons.expand_less : Icons.expand_more, color: brand), tap: () => open ? close(name) : setState(() {
+          openGroup = name;
+          lost = '';
+        }));
+    if (!open) return Rows([line]);
+    return Container(
+      key: frames[name] ??= GlobalKey(), margin: const EdgeInsets.only(top: 6, bottom: 14), clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(24), border: Border.all(color: brand, width: 3), boxShadow: [BoxShadow(color: brand.withValues(alpha: .35), blurRadius: 16, spreadRadius: 1)]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Material(color: card, child: line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (few) ...[
+              GoodsPick([...first, for (final g in all) if (on.containsKey(g) && !first.contains(g)) g], on, add),
+              SeeAll(all.length, () => setState(() => wide.add(name))),
+            ] else
+              for (final (n, l) in parts) ...[if (parts.length > 1) Head(tr(n)), GoodsPick(l, on, add)],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Groups of which everything is shown.
+  final wide = <String>{}, frames = <String, GlobalKey>{};
+
+  /// The open group whose name went out of sight.
+  String lost = '';
+  void _look() {
+    var now = '';
+    for (final e in frames.entries) {
+      final b = e.value.currentContext?.findRenderObject();
+      if (b is! RenderBox || !b.attached || !b.hasSize) continue;
+      final top = b.localToGlobal(Offset.zero).dy, bar = MediaQuery.paddingOf(context).top + 68;
+      if (top < bar - 50 && top + b.size.height > bar + 90) now = e.key;
+    }
+    if (now != lost && mounted) setState(() => lost = now);
+  }
+
+  void close(String name) {
+    final c = frames[name]?.currentContext;
+    if (lost == name && c != null) Scrollable.ensureVisible(c);
+    setState(() {
+      openGroup = '';
+      lost = '';
+    });
   }
 }
 
@@ -264,31 +393,30 @@ class _AddGoodsState extends State<AddGoods> with Live {
 Future<void> editFav(BuildContext context, {Item? f}) {
   final name = TextEditingController(text: f?.s('title') ?? ''), more = TextEditingController();
   final l = f?.l('goods').toList() ?? [for (final i in fam.toBuy(clock())) FamilyFavs.line(i)];
-  return sheet(context, f == null ? tr('New favourite list') : f.s('title'), (c, set) {
-    void add() => set(() {
-          for (final x in splitMany(more.text)) {
-            final (t, q) = splitQuantity(x);
-            final g = DayOfFamily.favOf(t, q);
-            if (!l.contains(g)) l.add(g);
-          }
-          more.clear();
-        });
+  void add(StateSetter set) => set(() {
+        for (final x in splitMany(more.text)) {
+          final (t, q) = splitQuantity(x);
+          final g = DayOfFamily.favOf(t, q);
+          if (!l.contains(g)) l.add(g);
+        }
+        more.clear();
+      });
+  return sheet(context, f == null ? tr('New favourite list') : f.s('title'), foot: (c, set) => Big.green(tr('Save'), name.text.trim().isEmpty || l.isEmpty && more.text.trim().isEmpty ? null : () {
+    add(set);
+    fam.step(() => fam.put(fam.mainId, 'fav', {'title': name.text.trim(), 'goods': l}, id: f?.id));
+    Navigator.pop(c);
+  }), (c, set) {
     return [
       TextField(controller: name, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What is it called? For example: weekly shop')), onChanged: (_) => set(() {})),
       const SizedBox(height: 10),
-      TextField(controller: more, textCapitalization: TextCapitalization.sentences, onEditingComplete: () {}, onSubmitted: (_) => add(),
-          decoration: InputDecoration(hintText: tr('milk, eggs, 2 bread'), suffixIcon: IconButton(icon: Icon(Icons.add_circle, color: brand, size: 32), tooltip: tr('Add'), onPressed: add))),
+      TextField(controller: more, textCapitalization: TextCapitalization.sentences, onEditingComplete: () {}, onSubmitted: (_) => add(set),
+          decoration: InputDecoration(hintText: tr('milk, eggs, 2 bread'), suffixIcon: IconButton(icon: Icon(Icons.add_circle, color: brand, size: 32), tooltip: tr('Add'), onPressed: () => add(set)))),
       const SizedBox(height: 10),
       if (l.isNotEmpty)
         Rows([
           for (final g in l)
             if (DayOfFamily.favGood(g) case (final t, final q)) Line(t, pic: pic(t, other: 'basket'), flag: flagOf(t), sub: q, end: IconButton(icon: Icon(Icons.close, color: soft), tooltip: tr('Take out {0}', [t]), onPressed: () => set(() => l.remove(g)))),
         ]),
-      Big.green(tr('Save'), name.text.trim().isEmpty || l.isEmpty && more.text.trim().isEmpty ? null : () {
-        add();
-        fam.step(() => fam.put(fam.mainId, 'fav', {'title': name.text.trim(), 'goods': l}, id: f?.id));
-        Navigator.pop(c);
-      }),
       if (f != null)
         Big.plain(tr('Delete'), () {
           final s = fam.step(() => fam.put(fam.mainId, 'fav', {'x': true}, id: f.id));

@@ -25,13 +25,13 @@ List<Map<String, Object>> nextReminders(DateTime now) {
     if (before == 0) continue;
     var d = dayOf(now);
     while (true) {
-      final n = nextFall(e.s('day'), e.s('rep'), d, skip: e.l('skip'));
+      final n = nextOf(e, d);
       if (n == null || daysBetween(now, n) > remindDays) break;
       // Without a time the morning of that day is meant. Counted without summer time: an hour before three is two.
-      final t = e.s('time').isEmpty ? '09:00' : e.s('time'), at = DateTime.utc(n.year, n.month, n.day, int.parse(t.substring(0, 2)), int.parse(t.substring(3)) - before);
+      final own = timesOn(e, n).$1, t = own.isEmpty ? '09:00' : own, at = DateTime.utc(n.year, n.month, n.day, int.parse(t.substring(0, 2)), int.parse(t.substring(3)) - before);
       final here = DateTime(at.year, at.month, at.day, at.hour, at.minute);
       if (here.isAfter(now)) {
-        final when = [nearDay(n, here), e.s('time')].where((s) => s.isNotEmpty).join(', ');
+        final when = [nearDay(n, here), own].where((s) => s.isNotEmpty).join(', ');
         l.add({'on': at.toIso8601String().substring(0, 16), 'id': e.id, 'title': label(e), 'text': [when, fam.whoText(e)].where((s) => s.isNotEmpty).join(', '), 'short': when});
       }
       d = plus(n, 1);

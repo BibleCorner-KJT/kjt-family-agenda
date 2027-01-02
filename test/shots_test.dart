@@ -35,6 +35,12 @@ Future<Family> sample({bool christian = true}) async {
   String p(String n, int c, bool kid, String b, String d, [String r = '']) => f.savePerson({'name': n, 'child': kid, 'color': c, 'bday': b, 'nday': d, 'role': r});
   final mum = p('Mum', 2, false, '06-03', '', 'mother'), dad = p('Dad', 4, false, '', '', 'father');
   final m = p('Mary', 0, true, '09-08', '08-15'), l = p('Luke', 1, true, '02-22', '10-18'), e = p('Elias', 3, true, '', '07-20');
+  // Faces, as families will have them.
+  f.put(f.mainId, 'person', {'face': 12}, id: mum);
+  f.put(f.mainId, 'person', {'face': 2}, id: dad);
+  for (final (k, n) in [(m, 30), (l, 24)]) {
+    f.put(f.boxOf(f.person(k)!)!.id, 'face', {'n': n}, id: 'face');
+  }
   final shops = [for (final s in ['Corner supermarket', 'Big supermarket', 'Butcher', 'Pharmacy']) f.put(f.mainId, 'shop', {...named(s), if (s == 'Butcher') ...{'who': dad, 'day': '2027-02-10'}, if (s == 'Pharmacy') 'day': '2027-02-12', if (s == 'Corner supermarket') 'who': mum})];
   f.saveEvent({...named('Bank'), 'why': 'A new card', 'who': [dad], 'day': '2027-02-10', 'time': '', 'rep': '', 'type': 'visit'});
   f.addToShopping('Bread', shop: shops[0], every: 7);
@@ -611,7 +617,7 @@ void main() {
       }));
   testWidgets('every ready-made thing has a picture, typed things get a fitting one', (t) async {
     await t.runAsync(() async => fam = await sample());
-    for (final n in [for (final (g, l) in [...goods, ...moreGoods]) ...[g, ...l], ...shopKinds, ...morning, ...evening, ...chores, ...bag, ...subjects, ...homeNeeds, ...places, ...churchPlaces, ...deeds, ...churchDeeds, ...praises, ...olderNames, ...extraPictures, for (final (_, n, l) in placeGroups) ...[n, ...l]]) {
+    for (final n in [for (final (g, _, p) in shelves) ...[g, for (final (_, l) in p) ...l], ...shopKinds, ...morning, ...evening, ...chores, ...bag, ...subjects, ...homeNeeds, ...places, ...churchPlaces, ...deeds, ...churchDeeds, ...praises, ...olderNames, ...extraPictures, for (final (_, n, l) in placeGroups) ...[n, ...l]]) {
       expect(pictureOf(n), isNotNull, reason: n);
       expect(File('assets/pics/${pictureOf(n)}.png').existsSync(), true, reason: n);
     }
@@ -701,6 +707,55 @@ void main() {
         expect(find.text('Start sharing'), findsOneWidget);
         await t.tap(find.byTooltip('Back'));
       }));
+  testWidgets('goods in parts, with a frame and − 1 +', (t) => shot(t, 'goods-open', size: const Size(390, 1500), after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AddGoods()));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Bread').first);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Lebanese bread'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('One more: Lebanese bread'));
+        await t.pumpAndSettle();
+        expect(fam.onList('Pita')!.s('qty'), '2');
+        await t.tap(find.textContaining('See all').first);
+        await t.pumpAndSettle();
+        expect(find.text('Arabic breads'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      }));
+  testWidgets('the name of the open group stays', (t) => shot(t, 'goods-stays', after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AddGoods()));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Vegetables').first);
+        await t.pumpAndSettle();
+        await t.scrollUntilVisible(find.textContaining('See all').first, 120, scrollable: find.byType(Scrollable).last);
+        await t.pumpAndSettle();
+        await t.tap(find.textContaining('See all').first);
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView).last, const Offset(0, -700));
+        await t.pumpAndSettle();
+        expect(find.byIcon(Icons.expand_less), findsWidgets);
+      }));
+  testWidgets('choosing a face', (t) => shot(t, 'faces', size: const Size(390, 1500), after: () async {
+        chooseFace(nav.currentContext!, 12, of: fam.people.first);
+      }));
+  testWidgets('every week on several days', (t) => shot(t, 'days', size: const Size(390, 1500), after: () async {
+        final id = fam.saveEvent({...named('Karate'), 'who': [fam.kids.first.id, fam.people.first.id], 'day': '2027-02-10', 'time': '16:00', 'rep': 'week', 'days': 20, 'times': ['5 17:30 -'], 'type': 'go'});
+        editEvent(nav.currentContext!, e: fam.main.items[id]);
+      }));
+  testWidgets('a repair for somebody, and search in places', (t) => shot(t, 'for-luke', after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Places()));
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).first, 'rest');
+        await t.pumpAndSettle();
+        expect(find.text('Restaurant'), findsOneWidget);
+        nav.currentState!.pop();
+        await t.pumpAndSettle();
+        editNeed(nav.currentContext!);
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).last, 'Fix Luke’s cabinet');
+        await t.pumpAndSettle();
+        expect(find.text('for Luke'), findsOneWidget);
+      }));
   testWidgets('settings on top', (t) => shot(t, 'settings-top', after: () async {
         nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Settings()));
         await t.pumpAndSettle();
@@ -739,7 +794,7 @@ void main() {
     await t.pumpAndSettle();
     expect(fam.eventsOn(clock()).firstWhere((e) => e.s('title') == 'Bank').b('d:2027-02-10'), true);
     // A weekly place is ticked for this day only.
-    await t.tap(tick('Football').first);
+    await t.tap(tick('Soccer').first);
     await t.pumpAndSettle();
     expect(fam.eventsOn(plus(clock(), 7)).single.b('d:2027-02-17'), false);
     expect(find.text('Pharmacy'), findsNothing, reason: 'it has another day');

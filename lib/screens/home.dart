@@ -24,7 +24,7 @@ class HomePage extends Screen {
     final got = [for (final (_, l) in lists) for (final i in l) if (i.b('cart')) i];
     final l = fam.needs(), late = [for (final n in l) if (n.s('due').isNotEmpty && n.s('due').compareTo(today) <= 0) n], rest = [for (final n in l) if (!late.contains(n)) n];
     final done = fam.needs(done: true).where((n) => n.s('when').compareTo(dayKey(plus(now, -60))) > 0).toList()..sort((a, b) => b.s('when').compareTo(a.s('when')));
-    final places = fam.places;
+    final places = fam.usualPlaces;
     return Page1(tr('Home'), add: (tr('Add'), () => addAnything(context)), actions: [BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'shop'))), const WhoDot()],
         bottom: got.isEmpty ? null : Big(tr('Finished: {0}', [got.length]), () => say(tr('Finished!'), undo: fam.finishShopping(got, now)), height: 62), [
       const SyncLine(),
@@ -77,10 +77,11 @@ class NeedLine extends StatelessWidget {
   const NeedLine(this.n, {super.key});
   @override
   Widget build(BuildContext context) {
-    final now = clock(), who = fam.nameOf(n.s('who')), buy = fam.main.items[n.s('buy')];
+    final now = clock(), who = fam.namesOf(n), buy = fam.main.items[n.s('buy')];
     return Line(label(n), pic: picOf(n),
         sub: [
-          [if (who.isNotEmpty) who, if (readDay(n.s('due')) case final d?) nearDay(d, now), if (n.s('rep').isNotEmpty) tr(repeatName(n.s('rep')))].join(', '),
+          [if (who.isNotEmpty) who, if (readDay(n.s('due')) case final d?) nearDay(d, now), if (n.s('rep').isNotEmpty) n.n('days') > 0 ? dayNames(n.n('days')) : tr(repeatName(n.s('rep')))].join(', '),
+          if (fam.nameOf(n.s('for')).isNotEmpty) tr('for {0}', [fam.nameOf(n.s('for'))]),
           if (buy != null && !buy.gone) tr('On the shopping list'),
         ].where((s) => s.isNotEmpty).join('\n'),
         right: n.s('due').isNotEmpty && n.s('due').compareTo(dayKey(now)) < 0 ? tr('late') : '', rightColor: warn,
@@ -88,27 +89,55 @@ class NeedLine extends StatelessWidget {
           final s = fam.finishNeed(n, now);
           say(n.s('rep').isEmpty ? tr('Finished!') : tr('Finished! Next time: {0}', [nearDay(readDay(n.s('due')) ?? now, now)]), undo: s);
         }),
-        end: WhoTap([n.s('who')], (w) => fam.step(() => fam.put(fam.mainId, 'need', {'who': w.firstOrNull ?? ''}, id: n.id))),
+        end: WhoTap(whoOf(n), (w) => fam.step(() => fam.put(fam.mainId, 'need', putWho(w, had: n), id: n.id))),
         tap: () => editNeed(context, n: n));
   }
+}
+
+/// "Mon, Thu"
+String dayNames(int days) => days & 127 == 127 ? tr('Every day') : [for (var i = 0; i < 7; i++) if (days >> i & 1 == 1) weekday(i + 1)].join(', ');
+
+/// Seven buttons for something that comes every week, on one day or on several. 0 stands for the day it begins with.
+List<Widget> weekDays(DateTime first, int days, void Function(int) set) {
+  final own = 1 << (first.weekday - 1), now = days == 0 ? own : days;
+  return [
+    Head(tr('On which days? Several are possible.')),
+    Pick([for (var i = 0; i < 7; i++) (i, weekday(i + 1))], (i) => now >> i & 1 == 1, (i) {
+      final to = now ^ 1 << i;
+      if (to != 0) set(to == own ? 0 : to);
+    }),
+  ];
 }
 
 String repeatName(String r) => switch (r) { 'week' => 'Every week', 'month' => 'Every month', 'year' => 'Every year', _ => 'Once' };
 
 Future<void> editNeed(BuildContext context, {Item? n, DateTime? day}) {
   final title = TextEditingController(text: n == null ? '' : label(n));
-  var type = needKinds.containsKey(n?.s('type')) ? n!.s('type') : n == null ? 'broken' : 'due', rep = n?.s('rep') ?? '', who = n?.s('who') ?? '';
+  var type = needKinds.containsKey(n?.s('type')) ? n!.s('type') : n == null ? 'broken' : 'due', rep = n?.s('rep') ?? '', days = n?.n('days') ?? 0, whom = n?.s('for') ?? '', asked = n != null;
+  final who = n == null ? <String>[] : whoOf(n);
   var due = readDay(n?.s('due') ?? '') ?? day;
   Map<String, Object?> fields() => {
         if (n == null || title.text.trim() != label(n)) ...named(title.text), 'type': type, 'due': due == null ? '' : dayKey(due!), 'rep': due == null ? '' : rep,
         // A new day is a new beginning for the repeat.
         if (n != null && n.s('first').isNotEmpty && (due == null || dayKey(due!) != n.s('due'))) 'first': '',
-        if (who.isNotEmpty || n != null && n.f.containsKey('who')) 'who': who, if (n == null) 'done': false,
+        ...putWho(who, had: n), if (n == null) 'done': false,
+        if (days > 0 || n != null && n.f.containsKey('days')) 'days': rep == 'week' && due != null ? days : 0, if (whom.isNotEmpty || n != null && n.f.containsKey('for')) 'for': whom,
       };
-  return sheet(context, n == null ? tr('What has to be fixed or done?') : label(n), (c, set) {
+  return sheet(context, n == null ? tr('What has to be fixed or done?') : label(n), foot: (c, set) => Big.green(tr('Save'), title.text.trim().isEmpty ? null : () {
+    fam.step(() => fam.put(fam.mainId, 'need', fields(), id: n?.id));
+    Navigator.pop(c);
+  }), (c, set) {
     final buy = fam.main.items[n?.s('buy') ?? ''], listed = buy != null && !buy.gone, ok = title.text.trim().isNotEmpty;
     return [
-      TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What?')), onChanged: (_) => set(() {})),
+      TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What?')), onChanged: (t) => set(() {
+            // "Fix Luke's cabinet" is for Luke. One tap takes it away again.
+            if (!asked) whom = fam.namedIn(t)?.id ?? '';
+          })),
+      if (fam.person(whom) case final p? when !p.gone)
+        Padding(padding: const EdgeInsets.only(top: 8), child: Rows([Line(tr('for {0}', [p.s('name')]), lead: Dot.of(p), end: IconButton(icon: Icon(Icons.close, color: soft), tooltip: tr('Not for {0}', [p.s('name')]), onPressed: () => set(() {
+              whom = '';
+              asked = true;
+            })))])),
       if (n == null && title.text.isEmpty) ...[const SizedBox(height: 10), PickFew([for (final h in homeNeeds) (h, tr(h))], (_) => false, (h) => set(() {
             title.text = tr(h);
             type = const {'Tap drips', 'Light does not work', 'Change a light bulb'}.contains(h) ? 'broken' : 'due';
@@ -121,13 +150,9 @@ Future<void> editNeed(BuildContext context, {Item? n, DateTime? day}) {
         final d = await askDay(c, due ?? dayOf(clock()));
         if (d != null) set(() => due = dayOf(d));
       }, icon: Icons.calendar_today_outlined),
-      if (due != null) ...[const SizedBox(height: 6), Pick([for (final r in ['', 'week', 'month', 'year']) (r, tr(repeatName(r)))], (r) => r == rep, (r) => set(() => rep = r))],
-      ...whoDoes(who, (p) => set(() => who = p)),
+      if (due != null) ...[const SizedBox(height: 6), Pick([for (final r in ['', 'week', 'month', 'year']) (r, tr(repeatName(r)))], (r) => r == rep, (r) => set(() => rep = r)), if (rep == 'week') ...weekDays(due!, days, (d) => set(() => days = d))],
+      ...whoDoes(who, set),
       const SizedBox(height: 12),
-      Big.green(tr('Save'), !ok ? null : () {
-        fam.step(() => fam.put(fam.mainId, 'need', fields(), id: n?.id));
-        Navigator.pop(c);
-      }),
       if (listed)
         Rows([Line(tr('On the shopping list'), sub: fam.shopName(buy.s('shop')), lead: Icon(Icons.shopping_basket_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () {
           Navigator.pop(c);

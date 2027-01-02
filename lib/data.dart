@@ -72,6 +72,8 @@ Op? childMay(Op o, Box box) {
     'task' when have != null => (String k) => k.startsWith('d:'),
     // A child may write down homework and kind deeds, and change or remove only its own.
     'homework' => (String k) => have != null && (k == 'done' || k == 'packed') || (have == null || have.s('by') == 'child') && const {'title', 'g', 'due', 'pack', 'done', 'packed', 'x'}.contains(k),
+    // Its own face, and nothing else of itself.
+    'face' => (String k) => k == 'n' && o['i'] == 'face',
     'deed' => (String k) => have != null && (k == 'done' || k == 'day') || (have == null || have.s('by') == 'child') && const {'title', 'g', 'day', 'done', 'x'}.contains(k),
     'ask' => (String k) => k == 'text' || k == 'day' || (k == 'x' && have != null),
     _ => (String k) => false,
@@ -89,15 +91,15 @@ DateTime? readDay(String s) => s.length == 10 ? DateTime.tryParse(s) : null;
 int daysBetween(DateTime a, DateTime b) => DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 DateTime plus(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
-/// Whether something of [first] with this repeat falls on [d].
-bool falls(String first, String rep, DateTime d) {
+/// Whether something of [first] with this repeat falls on [d]. [days]: several days of each week, Monday is 1, Tuesday 2, Wednesday 4.
+bool falls(String first, String rep, DateTime d, {int days = 0}) {
   final a = readDay(first);
   if (a == null) return false;
   final n = daysBetween(a, d);
   if (n < 0) return false;
   final last = DateTime(d.year, d.month + 1, 0).day, day = a.day > last ? last : a.day;
   return switch (rep) {
-    'week' => n % 7 == 0,
+    'week' => days & 127 == 0 ? n % 7 == 0 : days >> (d.weekday - 1) & 1 == 1,
     'month' => d.day == day,
     'year' => d.month == a.month && d.day == day,
     _ => n == 0,
@@ -105,18 +107,41 @@ bool falls(String first, String rep, DateTime d) {
 }
 
 /// The next day of a repeat, [d] included. A first day far ahead is found too.
-DateTime? nextFall(String first, String rep, DateTime d, {List<String> skip = const []}) {
+DateTime? nextFall(String first, String rep, DateTime d, {List<String> skip = const [], int days = 0}) {
   final a = readDay(first);
   if (a == null) return null;
   final from = a.isAfter(d) ? a : dayOf(d);
   for (var i = 0; i < (rep.isEmpty ? 1 : 800); i++) {
-    if (falls(first, rep, plus(from, i)) && !skip.contains(dayKey(plus(from, i)))) return plus(from, i);
+    if (falls(first, rep, plus(from, i), days: days) && !skip.contains(dayKey(plus(from, i)))) return plus(from, i);
   }
   return null;
 }
 
 /// Whether this event is on this day; single days of a series can be left out.
-bool isOn(Item e, DateTime d) => falls(e.s('day'), e.s('rep'), d) && !e.l('skip').contains(dayKey(d));
+bool isOn(Item e, DateTime d) => falls(e.s('day'), e.s('rep'), d, days: e.n('days')) && !e.l('skip').contains(dayKey(d));
+
+/// The next time of an event, [d] included.
+DateTime? nextOf(Item e, DateTime d) => nextFall(e.s('day'), e.s('rep'), d, skip: e.l('skip'), days: e.n('days'));
+
+/// Its time on this day. A day of the week may have a time of its own, kept as "4 17:30 18:30" for Thursday.
+(String, String) timesOn(Item e, DateTime d) {
+  if (e.s('rep') == 'week') {
+    for (final x in e.l('times')) {
+      final p = x.split(' ');
+      if (p.length == 3 && p[0] == '${d.weekday}') return (p[1], p[2] == '-' ? '' : p[2]);
+    }
+  }
+  return (e.s('time'), e.s('end'));
+}
+
+/// Everyone who does it. The first one stands where earlier versions look, the others beside it.
+List<String> whoOf(Item i) => i['who'] is List ? i.l('who') : {if (i.s('who').isNotEmpty) i.s('who'), ...i.l('also')}.toList();
+
+/// The same for writing. [had]: only then an empty list has to be written as well.
+Map<String, Object?> putWho(List<String> who, {Item? had}) => {
+      if (who.isNotEmpty || had != null && had.f.containsKey('who')) 'who': who.firstOrNull ?? '',
+      if (who.length > 1 || had != null && had.f.containsKey('also')) 'also': who.skip(1).toList(),
+    };
 
 /// The next time a birthday such as 02-22 comes, today included.
 DateTime? nextDate(String md, DateTime now) {

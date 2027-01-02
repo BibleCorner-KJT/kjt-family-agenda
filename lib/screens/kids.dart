@@ -166,7 +166,7 @@ class KidPage extends Screen {
             else
               Rows([
                 for (final t in l)
-                  Line(label(t), pic: picOf(t), struck: t.b('d:$key'), lead: Tick(t.b('d:$key'), label(t), () => fam.put(b.id, 'task', {'d:$key': !t.b('d:$key')}, id: t.id)), tap: () => fam.put(b.id, 'task', {'d:$key': !t.b('d:$key')}, id: t.id)),
+                  Line(label(t), pic: picOf(t), struck: t.b('d:$key'), lead: Tick(t.b('d:$key'), label(t), () => fam.tickTask(b, t, 'd:$key', !t.b('d:$key'))), sub: t.l('with').isEmpty ? '' : tr('together with {0}', [t.l('with').join(', ')]), tap: () => fam.tickTask(b, t, 'd:$key', !t.b('d:$key'))),
                 for (final h in pack)
                   Line(h.s('title'), pic: pic(h.s('title')), sub: tr('Homework'), struck: h.b('packed'), lead: Tick(h.b('packed'), h.s('title'), () => fam.put(b.id, 'homework', {'packed': !h.b('packed')}, id: h.id)), tap: () => fam.put(b.id, 'homework', {'packed': !h.b('packed')}, id: h.id)),
               ]),
@@ -189,10 +189,13 @@ class KidPage extends Screen {
 /// The same sheet for parents and for the child. A child changes only what it wrote itself.
 Future<void> editHomework(BuildContext context, Box b, {Item? h, DateTime? day, bool byChild = false}) {
   final grown = byChild ? const <Item>[] : [for (final p in fam.people) if (!p.b('child')) p];
-  var who = h?.s('who') ?? '';
+  final who = h == null ? <String>[] : whoOf(h);
   final title = TextEditingController(text: h?.s('title') ?? '');
   var due = readDay(h?.s('due') ?? '') ?? day ?? fam.bagDay(plus(dayOf(clock()), 1), school: byChild ? b.items['profile']?.n('school', 31) : null), pack = h?.b('pack') ?? false;
-  return sheet(context, h == null ? tr('New homework') : h.s('title'), (c, set) => [
+  return sheet(context, h == null ? tr('New homework') : h.s('title'), foot: (c, set) => Big.green(tr('Save'), title.text.trim().isEmpty ? null : () {
+    fam.step(() => fam.put(b.id, 'homework', {'title': title.text.trim().replaceFirst(RegExp(r',$'), ''), 'due': dayKey(due), if (pack || h != null && h.f.containsKey('pack')) 'pack': pack, if (!byChild && (who.isNotEmpty || h != null && h.f.containsKey('who'))) ...{...putWho(who, had: h), 'help': [for (final w in who) fam.nameOf(w)].join(', ')}, if (h == null) 'done': false, if (h == null && byChild) 'by': 'child'}, id: h?.id));
+    Navigator.pop(c);
+  }), (c, set) => [
         TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('For example: Maths, page 42')), onChanged: (_) => set(() {})),
         if (h == null) ...[const SizedBox(height: 10), Pick([for (final s in lists.subjects) (s, tr(s))], (s) => title.text.startsWith(tr(s)), (s) => set(() => title.text = '${tr(s)}, '), pics: true)],
         Head(tr('For when?')),
@@ -201,13 +204,9 @@ Future<void> editHomework(BuildContext context, Box b, {Item? h, DateTime? day, 
           final d = await askDay(c, due);
           if (d != null) set(() => due = d);
         }, icon: Icons.calendar_today_outlined),
-        if (grown.length > 1) ...[Head(tr('Who helps?')), Pick([('', tr('Not decided')), for (final p in grown) (p.id, p.s('name'))], (p) => p == who, (p) => set(() => who = p))],
+        if (grown.length > 1) ...[Head(tr('Who helps?')), Pick([('', tr('Not decided')), for (final p in grown) (p.id, p.s('name'))], (p) => p.isEmpty ? who.isEmpty : who.contains(p), (p) => set(() => p.isEmpty ? who.clear() : who.contains(p) ? who.remove(p) : who.add(p)))],
         const SizedBox(height: 4),
         Rows([Line(tr('Pack it into the school bag'), lead: Icon(Icons.backpack_outlined, color: brand), end: Switch(value: pack, onChanged: (v) => set(() => pack = v), activeTrackColor: brand), tap: () => set(() => pack = !pack))]),
-        Big.green(tr('Save'), title.text.trim().isEmpty ? null : () {
-          fam.step(() => fam.put(b.id, 'homework', {'title': title.text.trim().replaceFirst(RegExp(r',$'), ''), 'due': dayKey(due), if (pack || h != null && h.f.containsKey('pack')) 'pack': pack, if (!byChild && (who.isNotEmpty || h != null && h.f.containsKey('who'))) ...{'who': who, 'help': fam.nameOf(who)}, if (h == null) 'done': false, if (h == null && byChild) 'by': 'child'}, id: h?.id));
-          Navigator.pop(c);
-        }),
         if (h != null)
           Big.plain(tr('Delete'), () {
             final s = fam.step(() => fam.put(b.id, 'homework', {'x': true}, id: h.id));
@@ -256,7 +255,7 @@ class _TaskPageState extends State<TaskPage> with Live {
     final left = [for (final r in ready) if (!have.contains(r)) r];
     return Page1(tr(groups.firstWhere((g) => g.$1 == widget.group).$2), sub: fam.person(widget.kid)?.s('name') ?? '', bottom: Big.green(tr('Done'), () => Navigator.pop(context)), [
       if (l.isNotEmpty)
-        Rows([for (final t in l) Line(label(t), pic: picOf(t), sub: days(t.n('days', 127)), end: Icon(Icons.chevron_right, color: soft), tap: () => edit(t))]),
+        Rows([for (final t in l) Line(label(t), pic: picOf(t), sub: [days(t.n('days', 127)), if (t.l('with').isNotEmpty) tr('together with {0}', [t.l('with').join(', ')])].join(', '), end: Icon(Icons.chevron_right, color: soft), tap: () => edit(t))]),
       if (l.isNotEmpty && others.isNotEmpty) Big.plain(tr('Also for another child'), () => copy(others), icon: Icons.copy_outlined),
       const SizedBox(height: 8),
       TextField(
@@ -292,7 +291,8 @@ class _TaskPageState extends State<TaskPage> with Live {
 
   Future<void> edit(Item t) {
     final title = TextEditingController(text: label(t));
-    var d = t.n('days', 127);
+    final others = [for (final k in fam.kids) if (k.id != widget.kid) k], old = {if (t.b('team')) for (final k in others) if (fam.boxOf(k)?.items[t.id]?.gone == false) k.id}, more = {...old};
+    var d = t.n('days', 127), together = t.b('team');
     return sheet(context, label(t), (c, set) => [
           TextField(controller: title, decoration: InputDecoration(hintText: tr('What?')), onChanged: (_) => set(() {})),
           PictureLine(title.text, () => set(() {})),
@@ -300,13 +300,46 @@ class _TaskPageState extends State<TaskPage> with Live {
           Pick([for (final n in {127, fam.schoolDays, 127 ^ fam.schoolDays}) if (n > 0) (n, days(n))], (n) => n == d, (n) => set(() => d = n)),
           const SizedBox(height: 8),
           Pick([for (var i = 0; i < 7; i++) (i, weekday(i + 1))], (i) => d >> i & 1 == 1, (i) => set(() => d = d ^ 1 << i)),
+          if (widget.group == 'chore' && others.isNotEmpty) ...[
+            Head(tr('Who else does it?')),
+            Pick([for (final k in others) (k.id, k.s('name'))], more.contains, (k) => set(() => more.contains(k) ? more.remove(k) : more.add(k))),
+            if (more.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Pick([(false, tr('Each one alone')), (true, tr('Together'))], (v) => v == together, (v) => set(() => together = v)),
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(together ? tr('When one of them ticks it, it is done for all.') : tr('Each of them ticks it.'), style: small)),
+            ],
+          ],
           const SizedBox(height: 12),
           Big.green(tr('Save'), d == 0 ? null : () {
-            if (title.text.trim().isNotEmpty) fam.step(() => fam.put(b.id, 'task', {if (title.text.trim() != label(t)) ...named(title.text), 'days': d}, id: t.id));
+            if (title.text.trim().isNotEmpty) {
+              fam.step(() {
+                final f = {if (title.text.trim() != label(t)) ...named(title.text), 'days': d}, team = together && more.isNotEmpty;
+                final all = {widget.kid, ...more};
+                List<String> mates(String id) => [for (final k in all) if (k != id) fam.nameOf(k)];
+                fam.put(b.id, 'task', {...f, if (team || t.b('team')) ...{'team': team, 'with': team ? mates(widget.kid) : const <String>[]}}, id: t.id);
+                for (final id in more) {
+                  final box = fam.person(id) == null ? null : fam.boxOf(fam.person(id)!);
+                  if (box == null) continue;
+                  if (team) {
+                    fam.put(box.id, 'task', {'title': t.s('title'), 'g': t.s('g'), ...f, 'group': widget.group, 'team': true, 'with': mates(id), 'x': false}, id: t.id);
+                  } else {
+                    if (old.contains(id)) fam.put(box.id, 'task', {'x': true}, id: t.id);
+                    fam.addTask(box, widget.group, title.text.trim(), d);
+                  }
+                }
+                for (final id in old.difference(more)) {
+                  if (fam.person(id) case final k?) fam.put(fam.boxOf(k)!.id, 'task', {'x': true}, id: t.id);
+                }
+              });
+            }
             Navigator.pop(c);
           }),
           Big.plain(tr('Delete'), () {
-            final s = fam.step(() => fam.put(b.id, 'task', {'x': true}, id: t.id));
+            final s = fam.step(() {
+              for (final k in {widget.kid, ...old}) {
+                if (fam.person(k) case final p?) fam.put(fam.boxOf(p)!.id, 'task', {'x': true}, id: t.id);
+              }
+            });
             Navigator.pop(c);
             say(tr('Deleted'), undo: s);
           }),

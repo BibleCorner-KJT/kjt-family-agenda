@@ -13,7 +13,10 @@ int byTime(Item a, Item b) {
 }
 
 extension DayOfFamily on Family {
-  List<Item> eventsOn(DateTime d, {Box? box}) => [for (final e in (box ?? main).of('event')) if (isOn(e, d)) e]..sort(byTime);
+  List<Item> eventsOn(DateTime d, {Box? box}) => [for (final e in (box ?? main).of('event')) if (isOn(e, d)) e]..sort((a, b) {
+        String k(Item e) => '${timesOn(e, d).$1.isEmpty ? '99' : timesOn(e, d).$1}${_age(e)}';
+        return k(a).compareTo(k(b));
+      });
 
   /// The church day, with what this family keeps differently in its parish.
   ChurchDay church(DateTime d, {Item? from}) {
@@ -40,6 +43,19 @@ extension DayOfFamily on Family {
   /// Every place that the family saved; shops are places too.
   List<Item> get places => main.of('shop').toList()..sort(_byAge);
   List<Item> get shops => [for (final p in places) if (isShop(p)) p];
+
+  /// The places where the family goes most often come first.
+  List<Item> get usualPlaces {
+    final n = <String, int>{};
+    for (final e in main.of('event')) {
+      if (e.s('at').isNotEmpty) n[e.s('at')] = (n[e.s('at')] ?? 0) + 1;
+    }
+    for (final i in main.items.values) {
+      if (i.kind == 'buy' && i.s('shop').isNotEmpty) n[i.s('shop')] = (n[i.s('shop')] ?? 0) + i.n('times');
+    }
+    final l = places, at = {for (final (i, p) in l.indexed) p.id: i};
+    return l..sort((a, b) => (n[a.id] ?? 0) != (n[b.id] ?? 0) ? (n[b.id] ?? 0) - (n[a.id] ?? 0) : at[a.id]! - at[b.id]!);
+  }
 
   /// What a person may leave out of sight: with [onlyMine] only what this grown-up does, and what is for all.
   bool mine(Iterable<String> who) => !onlyMine || using.isEmpty || who.every((w) => w.isEmpty) || who.contains(using);
@@ -90,7 +106,57 @@ extension DayOfFamily on Family {
       ]..sort((a, b) => a.$1.compareTo(b.$1));
 
   String nameOf(String id) => person(id)?.gone == false ? person(id)!.s('name') : '';
-  String whoText(Item e) => e.l('who').isEmpty ? tr('Everyone') : [for (final w in e.l('who')) nameOf(w)].where((n) => n.isNotEmpty).join(', ');
+  String whoText(Item e) => e.l('who').isEmpty ? tr('Everyone') : namesOf(e);
+
+  /// Everyone who does it, by name; empty when nobody was chosen.
+  String namesOf(Item i) => [for (final w in whoOf(i)) nameOf(w)].where((n) => n.isNotEmpty).join(', ');
+
+  /// The one of the family whose name stands in these words: "Fix Luke's cabinet", "shoes for Mary".
+  Item? namedIn(String text) {
+    final t = text.toLowerCase();
+    for (final p in people) {
+      final n = RegExp.escape(p.s('name').trim().toLowerCase());
+      if (n.isEmpty) continue;
+      // A single letter or a word like Art must really belong to somebody: Art's desk, for Art.
+      if (RegExp('(^|[\\s,])$n[\'’]s?(?=[\\s,.]|\$)|(^|\\s)(for|pour|para|de|ل|لـ)\\s*$n(?=[\\s,.]|\$)', unicode: true).hasMatch(t)) return p;
+    }
+    return null;
+  }
+
+  /// "shoes for Mary": the thing, and for whom.
+  (String, String) splitFor(String text) {
+    for (final p in people) {
+      final m = p.s('name').trim().isEmpty ? null : RegExp('^(.+?)\\s+(?:for|pour|para|لـ?)\\s*${RegExp.escape(p.s('name').trim())}\$', caseSensitive: false, unicode: true).firstMatch(text.trim());
+      if (m != null) return (m[1]!, p.s('name'));
+    }
+    return (text, '');
+  }
+
+  /// A chore that several children do together has the same number in each box: who ticks it, ticks it for all.
+  void tickTask(Box b, Item t, String key, bool on) {
+    put(b.id, 'task', {key: on}, id: t.id);
+    if (t.b('team')) _teams();
+  }
+
+  /// What one child of a team ticked is ticked for the others; the newest counts.
+  void shareTicks() => _teams();
+  void _teams() {
+    final from = 'd:${dayKey(plus(clock(), -3))}';
+    for (final b in boxes.values.toList()) {
+      for (final t in b.of('task').toList()) {
+        if (!t.b('team')) continue;
+        for (final e in t.f.entries.toList()) {
+          if (!e.key.startsWith('d:') || e.key.compareTo(from) < 0) continue;
+          for (final o in boxes.values.toList()) {
+            final x = o.id == b.id ? null : o.items[t.id];
+            if (x == null || x.gone || !x.b('team')) continue;
+            final have = x.f[e.key];
+            if (have == null ? e.value.$1 == true : have.$1 != e.value.$1 && have.$2.compareTo(e.value.$2) < 0) put(o.id, 'task', {e.key: e.value.$1}, id: t.id);
+          }
+        }
+      }
+    }
+  }
 
   String shopName(String id) => main.items[id]?.gone == false ? label(main.items[id]!) : tr('Any shop');
 
@@ -100,8 +166,9 @@ extension DayOfFamily on Family {
     int m(String t) => int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3));
     final a = m(time), b = end.isEmpty ? a + 60 : m(end);
     for (final e in eventsOn(d)) {
-      if (e.id == not || e.s('time').isEmpty) continue;
-      final x = m(e.s('time')), y = e.s('end').isEmpty ? x + 60 : m(e.s('end')), w = e.l('who');
+      final (from, to) = timesOn(e, d);
+      if (e.id == not || from.isEmpty) continue;
+      final x = m(from), y = to.isEmpty ? x + 60 : m(to), w = e.l('who');
       if (x < b && a < y && who.isNotEmpty && w.isNotEmpty && who.any(w.contains)) return e;
     }
     return null;
@@ -110,7 +177,7 @@ extension DayOfFamily on Family {
   /// Bought: usual things come back by themselves, the others leave the list.
   Act finishShopping(Iterable<Item> bought, DateTime now) => step(() {
         for (final i in bought.toList()) {
-          final every = i.n('every'), times = {'times': i.n('times') + 1};
+          final every = i.n('every'), times = {'times': i.n('times') + 1, 'last': i.s('qty'), if (i.n('times') > 0 || i.f.containsKey('usual')) 'usual': i.s('last') == i.s('qty') ? i.s('qty') : ''};
           if (i.s('rep') == 'month') {
             // Always the same day of the month: bought on the 31st, it comes back on 28 February and on 31 March.
             final first = i.s('first').isEmpty ? dayKey(now) : i.s('first');
@@ -134,7 +201,7 @@ extension DayOfFamily on Family {
         }
         // The day it began with is kept: 31 January, 28 February, 31 March.
         final first = n.s('first').isEmpty ? due : n.s('first');
-        put(mainId, 'need', {'first': first, 'due': dayKey(nextFall(first, rep, plus(DateTime.parse(due), 1))!)}, id: n.id);
+        put(mainId, 'need', {'first': first, 'due': dayKey(nextFall(first, rep, plus(DateTime.parse(due), 1), days: n.n('days'))!)}, id: n.id);
         put(mainId, 'need', {'title': n.s('title'), 'g': n.s('g'), 'type': n.s('type'), 'due': due, 'rep': '', 'done': true, 'log': true, 'when': dayKey(now), 'x': false}, id: '${n.id}:$due');
       });
 
@@ -159,6 +226,22 @@ extension DayOfFamily on Family {
     return fit.firstOrNull?.id ?? (shops.length == 1 ? shops.single.id : '');
   }
 
+  /// The amount that was bought the last two times.
+  String usualOf(String title) {
+    final k = keyOf(title);
+    Item? last;
+    for (final i in main.items.values) {
+      if (i.kind == 'buy' && i.s('usual').isNotEmpty && keyOfItem(i) == k && (last == null || _newest(i).compareTo(_newest(last)) > 0)) last = i;
+    }
+    return last?.s('usual') ?? '';
+  }
+
+  /// One more or one fewer. Fewer than one takes it off the list.
+  Act stepGood(Item i, int by) => step(() {
+        final q = stepped(i.s('qty'), by);
+        put(mainId, 'buy', q == null ? {'x': true, 'cart': false} : {'qty': q}, id: i.id);
+      });
+
   /// Puts a thing on a list, once. True when it was there already; then nothing of it changes.
   (Item, bool) addToShopping(String title, {String? shop, String qty = '', int every = 0, String rep = '', String why = ''}) {
     final now = clock();
@@ -170,11 +253,12 @@ extension DayOfFamily on Family {
       put(mainId, 'buy', {'until': '', 'cart': false, if (qty.isNotEmpty) 'qty': qty}, id: i.id);
       return (i, false);
     }
+    if (qty.isEmpty) qty = usualOf(title);
     // Two parents who add the same thing for the same shop without internet write the same record.
     final same = 'buy:$s:${keyOf(title)}', taken = main.items[same]?.gone == false;
     final id = put(mainId, 'buy', {
       ...named(title), 'shop': s, 'qty': qty, 'every': every, 'cart': false, 'until': '', 'x': false,
-      if (rep.isNotEmpty || main.items[same] != null) 'rep': rep, if (main.items[same] != null) 'first': '', if (why.isNotEmpty || main.items[same] != null) 'why': why, if (main.items[same] != null) 'who': '',
+      if (rep.isNotEmpty || main.items[same] != null) 'rep': rep, if (main.items[same] != null) 'first': '', if (why.isNotEmpty || main.items[same] != null) 'why': why, if (main.items[same] != null) ...putWho(const [], had: main.items[same]),
     }, id: taken ? null : same);
     return (main.items[id]!, false);
   }
@@ -214,7 +298,10 @@ extension DayOfFamily on Family {
       });
 
   /// Groups that this family never buys from.
-  Set<String> get hidden => {...?settings?.l('hide')};
+  Set<String> get hidden => {for (final g in settings?.l('hide') ?? const <String>[]) groupNow[g] ?? g};
+
+  /// Weights are offered in pounds.
+  bool get pounds => settings?.s('weight') == 'lb';
 
   /// A routine or a chore, once for this child and group. True when it was there already.
   (Item?, bool) addTask(Box b, String group, String title, int days) {
@@ -246,7 +333,7 @@ int _byAge(Item a, Item b) => _age(a).compareTo(_age(b));
 
 /// Groceries of the group a name belongs to, for the picture.
 String? groupOf(String id) {
-  for (final (g, l) in [...goods, ...moreGoods]) {
+  for (final (g, l) in goods) {
     if (l.contains(id)) return g;
   }
   return null;
