@@ -1,0 +1,137 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart networkd-dispatcher.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+kernel.apparmor_restrict_unprivileged_userns = 0
+android 22524020 True
+pc 10529688 True
+arm 9736112 True
+V3.0 Signer: certificate DN: CN=The KJT team, O=Knowing Jesus Today
+V3.0 Signer: certificate SHA-256 digest: e40e633274300fea32d96f35c0331681458fab0888e70a01158c32f45c34b06a
+V3.0 Signer: certificate SHA-1 digest: 9fb97397d5a0277d88799c67bb0850db40acb208
+== install command
+Installing 6/6…                        0%  0 bytes/s
+Installing 6/6… █████████▌            48%
+Installing 6/6… ████████████████████ 100%
+Installation complete.
+result 0
+
+KJT Family Agenda - One home. One plan. More time together
+
+          ID: today.knowingjesus.FamilyAgenda
+         Ref: app/today.knowingjesus.FamilyAgenda/x86_64/stable
+        Arch: x86_64
+      Branch: stable
+     Version: 1.6.1
+     License: GPL-2.0-or-later
+      Origin: kjt-family-agenda
+  Collection: 
+Installation: user
+   Installed: 33.1 MB
+     Runtime: org.gnome.Platform/x86_64/51
+         Sdk: org.gnome.Sdk/x86_64/51
+
+      Commit: 152fbd0e58ce8f90e32f64e2c2abcaf894a1da9168a34c6ab5ede3343716abcf
+     Subject: Export today.knowingjesus.FamilyAgenda
+        Date: 2027-01-02 13:47:03 +0000
+flathub	Flathub	https://dl.flathub.org/repo/	-	-	-	1		Central repository of Flatpak applications	Central repository of Flatpak applications	https://flathub.org/	https://dl.flathub.org/repo/logo.svg
+kjt-family-agenda	-	https://biblecorner-kjt.github.io/kjt-family-agenda/repo/	-	-	-	1		-	-	-	-
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Could not resolve keysym XF86CameraAccessEnable
+> Warning:          Could not resolve keysym XF86CameraAccessDisable
+> Warning:          Could not resolve keysym XF86CameraAccessToggle
+> Warning:          Could not resolve keysym XF86NextElement
+> Warning:          Could not resolve keysym XF86PreviousElement
+> Warning:          Could not resolve keysym XF86AutopilotEngageToggle
+> Warning:          Could not resolve keysym XF86MarkWaypoint
+> Warning:          Could not resolve keysym XF86Sos
+> Warning:          Could not resolve keysym XF86NavChart
+> Warning:          Could not resolve keysym XF86FishingChart
+> Warning:          Could not resolve keysym XF86SingleRangeRadar
+> Warning:          Could not resolve keysym XF86DualRangeRadar
+> Warning:          Could not resolve keysym XF86RadarOverlay
+> Warning:          Could not resolve keysym XF86TraditionalSonar
+> Warning:          Could not resolve keysym XF86ClearvuSonar
+> Warning:          Could not resolve keysym XF86SidevuSonar
+> Warning:          Could not resolve keysym XF86NavInfo
+Errors from xkbcomp are not fatal to the X server
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.Flatpak' requested by ':1.0' (uid=1001 pid=3650 comm="flatpak run today.knowingjesus.FamilyAgenda" label="flatpak (unconfined)")
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.Flatpak'
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.portal.Documents' requested by ':1.0' (uid=1001 pid=3650 comm="flatpak run today.knowingjesus.FamilyAgenda" label="flatpak (unconfined)")
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=3666 comm="/usr/libexec/xdg-document-portal" label="unconfined")
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.portal.Documents'
+Ignoring invalid max threads value 4294967295 > max (100000).
+
+(today.knowingjesus.FamilyAgenda:2): atspi-WARNING **: 14:11:11.655: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: org.freedesktop.DBus.Error.ServiceUnknown
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=1001 pid=3684 comm="xdg-dbus-proxy --args=41" label="flatpak (unconfined)")
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.661: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.661: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.6' (uid=1001 pid=3695 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+
+(xdg-desktop-portal-gtk:3701): dbind-WARNING **: 14:11:11.695: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.739: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.739: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.740: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.740: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.740: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.740: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.741: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.741: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.741: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.742: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][00557.284060] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][00557.284100] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.743: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.743: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.744: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:3695): xdg-desktop-portal-WARNING **: 14:11:11.744: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.portal.Desktop'
+
+(today.knowingjesus.FamilyAgenda:2): Atk-CRITICAL **: 14:11:11.813: atk_socket_embed: assertion 'plug_id != NULL' failed
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(126)] Using the Impeller rendering backend (OpenGLESSDF).
+dbus-daemon[3649]: [session uid=1001 pid=3649] Activating service name='org.freedesktop.portal.Flatpak' requested by ':1.10' (uid=1001 pid=3684 comm="xdg-dbus-proxy --args=41" label="flatpak (unconfined)")
+dbus-daemon[3649]: [session uid=1001 pid=3649] Successfully activated service 'org.freedesktop.portal.Flatpak'
+== from the old single file to the new version
+
+
+ 1.	   	today.knowingjesus.FamilyAgenda	stable	r
+
+
+Uninstalling…
+Uninstall complete.
+
+Installing…
+Installation complete.
+     Version: 1.6.0
+Updating… ▊                      4%
+Updating… ████████████████████ 100%  1.5 MB/s
+Updates complete.
+     Version: 1.6.1
