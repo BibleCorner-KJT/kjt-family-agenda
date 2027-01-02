@@ -1,0 +1,6 @@
+
+::group::✅ mum
+MUM []
+::endgroup::
+
+🎉 1 test passed.

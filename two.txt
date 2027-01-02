@@ -1,0 +1,63 @@
+press Join my family at 540 1269
+code found: 39 letters
+mum join: 0 MUM []
+press Allow at 540 1246
+-- messages: after joining, must be empty
+                android.text=String (Keyboard layout set to English (US). Tap to change.)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (AT Translated Set 2 keyboard configured)
+                android.title=String (Serial console enabled)
+job planned: 3
+mum plan: 0 MUM ["Dentist"]
+seen on the open phone after 6 s
+press Add at 951 1875
+press Appointment or outing at 540 1267
+press Save at 540 2081
+mum look: 0 MUM ["Dentist","Library"]
+mum plan: 0 MUM ["Dentist","Library","Optician"]
+Running job [FORCED]
+-- messages: app behind others: Optician
+                android.bigText=String (Optician, Tomorrow, 15:30)
+                android.bigText=String (Something new in the Agenda)
+                android.text=String (Keyboard layout set to English (US). Tap to change.)
+                android.text=String (Optician, Tomorrow, 15:30)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.text=String (Something new in the Agenda)
+                android.title=String (AT Translated Set 2 keyboard configured)
+                android.title=String (KJT Family Agenda)
+                android.title=String (New from Phone of Mum)
+                android.title=String (Serial console enabled)
+process after closing: 
+mum much: 0 MUM ["Dentist","Library","Optician","Butcher of the square","Prosciutto","Pistachios","Lamb chops","Grandma flour","Shelf is loose","Concert"]
+Running job [FORCED]
+process during the look: 2744
+-- messages: app closed: Concert, shop, meat, nuts, own things
+                android.bigText=String (Butcher of the square
+                android.bigText=String (Something new in the Agenda)
+                android.text=String (Butcher of the square)
+                android.text=String (Keyboard layout set to English (US). Tap to change.)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.text=String (Something new in the Agenda)
+                android.title=String (AT Translated Set 2 keyboard configured)
+                android.title=String (KJT Family Agenda)
+                android.title=String (New from Phone of Mum)
+                android.title=String (Serial console enabled)
+mum plan: 0 MUM ["Dentist","Library","Optician","Butcher of the square","Prosciutto","Pistachios","Lamb chops","Grandma flour","Shelf is loose","Concert","Swimming"]
+Running job [FORCED]
+-- messages: app closed and phone locked: no names
+                android.bigText=String (Something new in the Agenda)
+                android.bigText=String (Swimming, Tomorrow, 15:30)
+                android.text=String (Keyboard layout set to English (US). Tap to change.)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.text=String (Something new in the Agenda)
+                android.text=String (Swimming, Tomorrow, 15:30)
+                android.title=String (AT Translated Set 2 keyboard configured)
+                android.title=String (KJT Family Agenda)
+                android.title=String (New from Phone of Mum)
+                android.title=String (Serial console enabled)
+mum plan: 0 MUM ["Dentist","Library","Optician","Butcher of the square","Prosciutto","Pistachios","Lamb chops","Grandma flour","Shelf is loose","Concert","Swimming","Vet"]
+press Week at 540 496
+press Home at 540 2101
+press Butcher of the square at 371 1969
+press Month at 860 496
+faults: 0

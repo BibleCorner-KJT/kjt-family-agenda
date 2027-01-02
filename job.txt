@@ -1,0 +1,16 @@
+  JOB #u0a141/31: a763f2c today.knowingjesus.family_agenda/.News
+    u0a141 tag=*job*/today.knowingjesus.family_agenda/.News#31
+    Source: uid=u0a141 user=0 pkg=today.knowingjesus.family_agenda
+    JobInfo:
+      Service: today.knowingjesus.family_agenda/.News
+      PERIODIC: interval=+15m0s0ms flex=+15m0s0ms
+      PERSISTED
+      Priority: 300 [DEFAULT]
+      Requires: charging=false batteryNotLow=false deviceIdle=false
+      Network type: NetworkRequest [ NONE id=0, [ Capabilities: INTERNET&TRUSTED&VALIDATED&NOT_VCN_MANAGED Uid: 10141 UnderlyingNetworks: Null] ]
+      Backoff: policy=1 initial=+30s0ms
+      Has early constraint
+      Has late constraint
+    Required constraints: TIMING_DELAY DEADLINE CONNECTIVITY [0xd0000000]
+    Preferred constraints:
+    Dynamic constraints:

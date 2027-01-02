@@ -1,0 +1,6 @@
+
+::group::✅ mum
+MUM ["Dentist","Library"]
+::endgroup::
+
+🎉 1 test passed.
