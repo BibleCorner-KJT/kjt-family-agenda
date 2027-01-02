@@ -1,0 +1,4 @@
+analyzer:
+  exclude: [platform/**, integration_test/**]
+  errors:
+    unused_import: warning

@@ -1,0 +1,48 @@
+# The Windows app, built and tried on Windows; results in the branch "windows-log". Push to "windows" to start.
+name: Windows
+on: { push: { branches: [windows] } }
+permissions: { contents: write }
+concurrency: { group: windows, cancel-in-progress: true }
+env: { FLUTTER_VERSION: '3.47.9' }
+defaults: { run: { shell: bash } }
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter /c/flutter
+          echo 'C:\flutter\bin' >> "$GITHUB_PATH"; mkdir -p out; pip install -q cryptography
+      - name: Build the app and its installer
+        run: |
+          set +e
+          tool/prepare_windows.sh > out/prepare.txt 2>&1 || { echo "prepare failed" >> out/result.txt; tail -30 out/prepare.txt; exit 1; }
+          tool/build_windows.sh out > out/build.txt 2>&1; R=$?; echo "windows build $R" >> out/result.txt; tail -15 out/build.txt; [ $R = 0 ] || exit 1
+          find build/windows/x64/runner/Release -maxdepth 2 | sort > out/files.txt; ls -la out/*.exe >> out/result.txt
+      - name: Checks
+        run: |
+          set +e
+          # The little website of the tests needs these two parts of PHP.
+          I=$(php -r 'echo php_ini_loaded_file();'); D=$(php -r 'echo dirname(PHP_BINARY);'); [ -n "$I" ] || I="$D\\php.ini"; for x in sodium pdo_sqlite; do php -m | grep -qi "^$x" || printf '\nextension_dir="%s\\ext"\nextension=%s\n' "$D" $x >> "$(cygpath "$I")"; done; php -m 2>&1 | grep -iE "sodium|pdo_sqlite|warning" > out/php.txt
+          timeout 900 flutter test --reporter expanded test/core_test.dart > out/test.txt 2>&1; echo "core tests $?" >> out/result.txt
+      - name: Use the app as a family would
+        run: |
+          set +e
+          MSYS2_ARG_CONV_EXCL='*' reg add 'HKLM\SOFTWARE\Policies\Microsoft\Edge' /v HideFirstRunExperience /t REG_DWORD /d 1 /f > /dev/null
+          cp pubspec.yaml /tmp/pubspec.yaml; flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; mkdir -p integration_test; cp platform/try/app_test.dart integration_test/; touch out/test-windows.txt
+          (tail -f out/test-windows.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object System.Drawing.Bitmap \$b.Width,\$b.Height; [System.Drawing.Graphics]::FromImage(\$i).CopyFromScreen(\$b.Location,[System.Drawing.Point]::Empty,\$b.Size); \$i.Save(\"\$PWD\\out\\win-$N.png\")";; esac; done) &
+          timeout 900 flutter test integration_test/app_test.dart -d windows --reporter expanded > out/test-windows.txt 2>&1; echo "windows test $?" >> out/result.txt
+          taskkill //F //IM msedge.exe > /dev/null 2>&1; taskkill //F //IM KJTFamilyAgenda.exe > /dev/null 2>&1; rm -rf integration_test; cp /tmp/pubspec.yaml pubspec.yaml; true
+      - name: Installing and new versions
+        run: |
+          set +e
+          # An older version that looks for news on this computer only.
+          KEY=$(python tool/try_update.py key | tr -d '\r'); sed -i 's/^version: .*/version: 1.0.0+1/' pubspec.yaml; echo "const appVersion = '1.0.0';" > lib/version.dart
+          flutter pub get > /dev/null; tool/build_windows.sh old --dart-define=KJT_TRY_FROM=http://127.0.0.1:8123/ --dart-define=KJT_TRY_KEY=$KEY > out/build-old.txt 2>&1; echo "trial build $?" >> out/result.txt
+          powershell -NoProfile -ExecutionPolicy Bypass -File tool/try_windows.ps1 "$(cygpath -w "$PWD"/out/kjt-family-agenda-windows-*.exe)" "$(cygpath -w "$PWD"/old/kjt-family-agenda-windows-*.exe)" > out/try-log.txt 2>&1; echo "installer trial $?" >> out/result.txt; cat out/result.txt
+      - if: always()
+        run: |
+          cd out && git init -q -b windows-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Windows run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" windows-log

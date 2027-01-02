@@ -1,0 +1,1 @@
+Fixed: a tap on things far down the list, such as Boots, now always adds them. New: the page Open source shows the licences.
