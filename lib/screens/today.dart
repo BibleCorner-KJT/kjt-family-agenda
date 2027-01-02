@@ -10,6 +10,7 @@ import '../look.dart';
 import '../names.dart';
 import '../remind.dart';
 import '../update.dart';
+import '../version.dart';
 import '../words.dart';
 import 'home.dart';
 import 'kids.dart';
@@ -63,7 +64,6 @@ class _AgendaState extends State<Agenda> with Live {
       if (view == 0) ..._today(today, choice),
       if (view == 1) ..._week(from, today),
       if (view == 2) ..._month(open_, today),
-      const UpdateLine(),
     ]);
   }
 
@@ -72,7 +72,7 @@ class _AgendaState extends State<Agenda> with Live {
     final asks = [for (final k in fam.kids) for (final a in fam.asksOf(fam.boxOf(k)!)) (k, a)], joys = fam.joys(now);
     return [
       for (final c in fam.clashes.toList()) ClashCard(c),
-      ..._day(day, tr('Places to go today'), choice),
+      ..._day(day, tr('Appointments and places'), choice),
       const SizedBox(height: 6),
       Few(2, [for (final (k, a) in asks) AskCard(k, a)], (n) => tr('{0} more questions', [n])),
       Few(1, [
@@ -87,7 +87,7 @@ class _AgendaState extends State<Agenda> with Live {
     final here = day == dayOf(clock()), p = Plans(day), dated = [for (final n in p.needs) if (n.s('due').isNotEmpty) n], undated = [for (final n in p.needs) if (n.s('due').isEmpty) n];
     final few = undated.length > 5 ? 4 : undated.length;
     return [
-      Head(title, more: tr('+ Event'), tap: () => editEvent(context, day: here ? null : day)),
+      Head(title),
       if (p.events.isEmpty && p.shops.isEmpty) Empty(here ? tr('Nowhere to go today.') : tr('Nowhere to go on this day.')),
       if (p.events.isNotEmpty) Rows([for (final e in p.events) EventLine(e, day, tick: true)]),
       for (final (s, l) in p.shops) ShopBlock(s, l),
@@ -144,8 +144,12 @@ class Plans {
     final now = clock(), here = day == dayOf(now), k = 'd:${dayKey(day)}', all = [for (final e in fam.eventsOn(day)) if (fam.mine([...e.l('who'), if (e.s('pick').isNotEmpty) e.s('pick')])) e];
     return Plans._(
       [for (final e in all) if (!e.b(k)) e, for (final e in all) if (e.b(k)) e],
-      [for (final (s, l) in here ? fam.shopsToVisit(now) : fam.shopsOn(day)) if (fam.mine([s?.s('who') ?? ''])) (s, l)],
-      here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day),
+      [
+        for (final (s, l) in here ? fam.shopsToVisit(now) : fam.shopsOn(day))
+          // Who goes to the shop sees the whole list but what somebody else brings; the others see what they bring.
+          if ([for (final i in l) if (i.s('who').isEmpty ? fam.mine([s?.s('who') ?? '']) : fam.mine([i.s('who')])) i] case final own when own.isNotEmpty || l.isEmpty && fam.mine([s?.s('who') ?? ''])) (s, own),
+      ],
+      [for (final (k, h) in here ? [for (final k in fam.kids) for (final h in fam.homeworkFor(fam.boxOf(k)!, now)) (k, h)] : fam.workOn(day)) if (fam.mine([h.s('who')])) (k, h)],
       [for (final n in fam.needsOn(day, late: here, open: here)) if (fam.mine([n.s('who')])) n],
     );
   }
@@ -171,7 +175,7 @@ class DayCard extends StatelessWidget {
       for (final e in p.events) EventLine(e, day, tick: true),
       for (final (s, l) in p.shops)
         Line(s == null ? tr('Any shop') : label(s), pic: s == null ? pic('Another shop') : placePic(s), lead: Tick(l.isNotEmpty && l.every((i) => i.b('cart')), tr('Finished at {0}', [s == null ? tr('Any shop') : label(s)]), () => finishShop(context, s, l)),
-            sub: [if (s != null && fam.nameOf(s.s('who')).isNotEmpty) fam.nameOf(s.s('who')), tr('{0} to buy', [l.where((i) => !i.b('cart')).length])].join(', '), end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, ShopPage(s?.id ?? ''))),
+            sub: [if (s != null && fam.nameOf(s.s('who')).isNotEmpty) fam.nameOf(s.s('who')), tr('{0} to buy', [l.where((i) => !i.b('cart')).length])].join(', '), end: shopWho(s), tap: () => open(context, ShopPage(s?.id ?? ''))),
       for (final (k, h) in p.work) WorkLine(k, h),
       for (final n in needs) NeedLine(n),
     ]);
@@ -331,7 +335,7 @@ class WorkLine extends StatelessWidget {
         lead: Tick(done, h.s('title'), () => fam.step(() => fam.put(b.id, 'homework', {'done': !done}, id: h.id))),
         sub: [
           if (named) kid.s('name') else if (due != null) tr('Due: {0}', [nearDay(due, now)]),
-          if (h.b('pack')) tr('goes into the bag'), if (h.s('by') == 'child') tr('added by {0}', [kid.s('name')]), if (h.s('praise').isNotEmpty) '“${h.s('praise')}”',
+          if (fam.nameOf(h.s('who')).isNotEmpty) tr('{0} helps', [fam.nameOf(h.s('who'))]), if (h.b('pack')) tr('goes into the bag'), if (h.s('by') == 'child') tr('added by {0}', [kid.s('name')]), if (h.s('praise').isNotEmpty) '“${h.s('praise')}”',
         ].join(', '),
         right: !done && h.s('due').isNotEmpty && h.s('due').compareTo(dayKey(now)) < 0 ? tr('late') : '', rightColor: warn,
         end: done ? IconButton(icon: Icon(h.s('praise').isNotEmpty || fam.hasStar(b, h) ? Icons.star_rounded : Icons.star_outline_rounded, color: brand), tooltip: tr('A good word'), onPressed: () => praise(context, kid, h)) : null,
@@ -342,11 +346,11 @@ class WorkLine extends StatelessWidget {
 Future<T?> open<T>(BuildContext context, Widget page) => Navigator.push<T>(context, MaterialPageRoute(builder: (_) => page));
 
 /// One button for everything new. Each opens the same page as everywhere else.
-Future<void> addAnything(BuildContext context, {DateTime? day}) async {
+Future<void> addAnything(BuildContext context, {DateTime? day, Item? kid}) async {
   final what = await sheet<String>(context, tr('What do you want to add?'), (c, _) => [
         for (final (v, t, i) in [
-          ('go', tr('A place to go'), Icons.place_outlined), ('buy', tr('Something to buy'), Icons.shopping_basket_outlined),
-          if (fam.kids.isNotEmpty) ('work', tr('Homework'), Icons.menu_book_outlined), ('need', tr('Something for the home'), Icons.home_outlined),
+          ('go', tr('Appointment or outing'), Icons.event_outlined), ('buy', tr('Something to buy'), Icons.shopping_basket_outlined), ('need', tr('Something for the home'), Icons.home_outlined),
+          if (fam.kids.isNotEmpty) ('work', tr('Homework'), Icons.menu_book_outlined), ('place', tr('New shop or place'), Icons.add_business_outlined),
         ])
           Big.plain(t, () => Navigator.pop(c, v), icon: i, height: 62),
       ]);
@@ -358,8 +362,10 @@ Future<void> addAnything(BuildContext context, {DateTime? day}) async {
       await open(context, const AddGoods());
     case 'need':
       await editNeed(context, day: day);
+    case 'place':
+      if (await editPlace(context) != null) say(tr('Saved'));
     case 'work':
-      final k = await chooseKid(context);
+      final k = kid ?? await chooseKid(context);
       if (k != null && context.mounted) await editHomework(context, fam.boxOf(k)!, day: day);
   }
 }
@@ -369,15 +375,48 @@ Future<Item?> chooseKid(BuildContext context) async => fam.kids.length == 1
     ? fam.kids.first
     : sheet<Item>(context, tr('For whom?'), (c, _) => [Rows([for (final k in fam.kids) Line(k.s('name'), lead: Dot.of(k), tap: () => Navigator.pop(c, k))])]);
 
-/// Only there when a new version lies ready. Also on a child's phone.
-class UpdateLine extends StatelessWidget {
-  const UpdateLine({super.key});
+/// On top of every page while a new version lies ready. Also on a child's phone.
+class UpdateBar extends StatelessWidget {
+  const UpdateBar({super.key});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: updater,
-        builder: (_, __) => updater.version.isEmpty
+        builder: (_, __) => updater.version.isEmpty && !updater.restart
             ? const SizedBox()
-            : Rows([Line(updater.loading ? tr('One moment …') : tr('A new version is ready'), sub: updater.mb == 0 ? '' : '${updater.mb} MB', lead: Icon(Icons.auto_awesome, color: brand), right: updater.loading ? '' : tr('Update'), rightColor: brand, tap: updater.loading ? null : updater.install)]),
+            : Material(
+                color: gold,
+                child: InkWell(
+                  onTap: updater.restart || updater.loading ? null : updater.install,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 54),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+                      child: Row(children: [
+                        const Icon(Icons.system_update_alt, color: onGold), const SizedBox(width: 12),
+                        Expanded(child: Text(updater.restart ? tr('A new version is ready. Close the app and open it again.') : updater.loading ? tr('One moment …') : tr('New version {0}', [updater.version]), style: const TextStyle(color: onGold, fontWeight: FontWeight.w800, fontSize: 17))),
+                        if (!updater.restart && !updater.loading) Semantics(button: true, child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9), decoration: BoxDecoration(color: deep, borderRadius: BorderRadius.circular(14)), child: Text(tr('Update'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)))),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+      );
+}
+
+/// The first thing in Settings: which version this is, and a button to look for a new one.
+class VersionLine extends StatelessWidget {
+  const VersionLine({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: updater,
+        builder: (_, __) {
+          final there = updater.version.isNotEmpty, asking = updater.answer == 'asking' || updater.loading;
+          return Rows([
+            Line(tr('Version {0}', [appVersion]), lead: Icon(there || updater.restart ? Icons.system_update_alt : Icons.verified_outlined, color: brand),
+                sub: updater.restart ? tr('A new version is ready. Close the app and open it again.') : there ? [tr('New version {0}', [updater.version]), if (updater.mb > 0) '${updater.mb} MB'].join(', ') : switch (updater.answer) { 'asking' => tr('One moment …'), 'fine' => tr('This is the newest version'), 'soon' => tr('A new version is there. The system installs it by itself.'), 'offline' => tr('No answer. Is there internet?'), _ => '' },
+                right: asking || updater.restart ? '' : there ? tr('Update') : tr('Check now'), rightColor: brand, tap: asking || updater.restart ? null : there ? updater.install : () => updater.look(now: true)),
+          ]);
+        },
       );
 }
 
@@ -556,9 +595,13 @@ class EventLine extends StatelessWidget {
           if (e.s('why').isNotEmpty) e.s('why'), if (e.s('place').isNotEmpty) e.s('place'), if (pick.isNotEmpty) tr('{0} brings home', [pick]),
         ].join('\n'),
         right: [e.s('time'), if (e.s('end').isNotEmpty) e.s('end')].join('\n'),
+        end: tick ? WhoTap(w, (l) => fam.step(() => fam.saveEvent({'who': l}, id: e.id)), everyone: true) : null,
         tap: () => editEvent(context, e: e, day: day));
   }
 }
+
+/// Who goes to this shop. What belongs to no shop is decided one by one.
+Widget? shopWho(Item? s) => s == null ? null : WhoTap([s.s('who')], (w) => fam.step(() => fam.put(fam.mainId, 'shop', {'who': w.firstOrNull ?? ''}, id: s.id)));
 
 /// A shop is a place to go too: who goes, and what to buy there.
 class ShopBlock extends StatelessWidget {
@@ -573,7 +616,7 @@ class ShopBlock extends StatelessWidget {
       Line(name, pic: s == null ? pic('Another shop') : placePic(s), struck: all,
           lead: Tick(all, tr('Finished at {0}', [name]), () => finishShop(context, s, goods)),
           sub: [if (who.isNotEmpty) who, tr('{0} to buy', [goods.where((i) => !i.b('cart')).length])].join(', '),
-          end: s == null ? null : IconButton(icon: Icon(Icons.add_circle_outline, color: brand), tooltip: tr('Add to {0}', [name]), onPressed: () => open(context, AddGoods(shop: s.id))),
+          end: shopWho(s),
           tap: go),
       for (final i in goods.take(show)) GoodLine(i, under: true),
       if (show < goods.length) Line(tr('{0} more', [goods.length - show]), under: true, lead: Icon(Icons.more_horiz, color: brand), tap: go),
@@ -666,46 +709,49 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
     remindOf(id);
   }
 
-  final own = [for (final p in fam.places) if (!isShop(p)) p], shops = [for (final p in fam.places) if (isShop(p)) p];
-  final ready = [for (final p in [...lists.places, if (fam.christian) ...lists.churchPlaces]) if (!fam.places.any((x) => label(x) == tr(p))) p];
   var allPlaces = false, endGone = false, denied = false;
   // What is set already is opened for a change; the rest waits behind one line.
   more = false;
   Future<bool?> which(BuildContext c, String t) => sheet<bool>(c, t, (c, _) => [Big.green(tr('Only {0}', [shortDay(was)]), () => Navigator.pop(c, true)), Big.plain(tr('The whole series'), () => Navigator.pop(c, false))]);
 
-  return sheet(context, e == null ? tr('Where to?') : label(e), foot: (c, set) => Big.green(tr('Save'), title.text.trim().isEmpty ? null : () async {
+  return sheet(context, e == null ? tr('New appointment') : label(e), foot: (c, set) => Big.green(tr('Save'), title.text.trim().isEmpty ? null : () async {
         final one = series ? await which(c, tr('Change what?')) : false;
         if (one == null) return;
         one ? saveOne() : saveAll();
         if (c.mounted) Navigator.pop(c);
       }), (c, set) {
     final clash = fam.clash(on, time, end, who, not: e?.id ?? ''), at = fam.main.items[where];
-    Widget chip(Widget lead, String name, VoidCallback tap) => Material(color: tint, borderRadius: BorderRadius.circular(16), child: InkWell(
-          borderRadius: BorderRadius.circular(16), onTap: tap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Row(mainAxisSize: MainAxisSize.min, children: [Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: lead), Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)))])),
-        ));
-    final chips = [
-      // The places of the family first; a shop opens with its list, because there is something to buy.
-      for (final p in [...own, ...shops])
-        chip(placePic(p, size: 28), label(p), () {
-          if (isShop(p)) {
-            Navigator.pop(c);
-            if (nav.currentContext case final n?) editPlace(n, p: p, visit: true, day: day);
-            return;
-          }
-          set(() {
-            title.text = label(p);
-            where = p.id;
-            place.text = p.s('addr');
-            type = kindsOf(p).contains('church') ? 'church' : kindsOf(p).contains('school') ? 'school' : 'visit';
-          });
-        }),
-      for (final p in ready)
-        chip(pic(p, other: 'pin', size: 28)!, tr(p), () => set(() {
-              title.text = tr(p);
-              type = lists.churchPlaces.contains(p) ? 'church' : p == 'School' || p == 'Parents’ evening' ? 'school' : 'visit';
-            })),
-    ];
+    final mine = [for (final p in fam.places) if (!isShop(p)) p, for (final p in fam.places) if (isShop(p)) p], has = {for (final p in mine) label(p)};
+    void take(Item p) {
+      if (isShop(p)) {
+        // A shop opens with its list, because there is something to buy.
+        Navigator.pop(c);
+        if (nav.currentContext case final n?) editPlace(n, p: p, visit: true, day: day);
+        return;
+      }
+      set(() {
+        title.text = label(p);
+        where = p.id;
+        place.text = p.s('addr');
+        type = kindsOf(p).contains('church') ? 'church' : kindsOf(p).contains('school') ? 'school' : 'visit';
+      });
+    }
+
+    Widget own(Item p) => PlaceChip.of(p, () => take(p));
+    Widget ready(String p) => PlaceChip(pic(p, other: 'pin', size: 28)!, tr(p), () => set(() {
+          title.text = tr(p);
+          type = lists.churchPlaces.contains(p) || p == 'Our church' || p == 'Monastery' ? 'church' : p == 'School' || p == 'Parents’ evening' ? 'school' : 'visit';
+        }));
+    final newPlace = PlaceChip(Icon(Icons.add, color: brand, size: 28), tr('New shop or place'), () async {
+      final id = await editPlace(c);
+      if (fam.main.items[id] case final p? when c.mounted) take(p);
+    });
+    final q = title.text.trim(), usual = [for (final p in [...lists.places, if (fam.christian) ...lists.churchPlaces]) if (!has.contains(tr(p))) p];
+    final found = e != null || q.isEmpty || at != null ? const <Widget>[] : [
+      for (final p in mine) if (label(p).toLowerCase().contains(q.toLowerCase()) && label(p) != q) own(p),
+      for (final p in findPlaces(q, church: fam.christian)) if (!has.contains(tr(p)) && tr(p) != q) ready(p),
+    ].take(6).toList();
+    final few = [...mine.take(6).map(own), ...usual.take(mine.length > 4 ? 2 : 8 - mine.length).map(ready), newPlace];
     final set0 = [
       if (why.text.trim().isNotEmpty) why.text.trim(), if (rep.isNotEmpty) tr(repeats.firstWhere((r) => r.$1 == rep).$2), if (place.text.trim().isNotEmpty) place.text.trim(), if (end.isNotEmpty) tr('Until {0}', [end]),
       if (fam.nameOf(pick).isNotEmpty) tr('{0} brings home', [fam.nameOf(pick)]), if (before > 0) tr(reminders.firstWhere((r) => r.$1 == before, orElse: () => reminders[1]).$2),
@@ -714,9 +760,15 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
       TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('For example: bank, dentist, grandma')), onChanged: (_) => set(() {})),
       if (e == null && title.text.isEmpty) ...[
         const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: allPlaces ? chips : chips.take(4).toList()),
-        if (chips.length > 4 && !allPlaces) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => set(() => allPlaces = true), child: Padding(padding: const EdgeInsets.all(8), child: Text(tr('See all'), style: TextStyle(color: brand, fontSize: 16, fontWeight: FontWeight.w800))))),
+        if (!allPlaces) ...[Wrap(spacing: 8, runSpacing: 8, children: few), Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => set(() => allPlaces = true), child: Padding(padding: const EdgeInsets.all(8), child: Text(tr('See all'), style: TextStyle(color: brand, fontSize: 16, fontWeight: FontWeight.w800)))))]
+        else ...[
+          Wrap(spacing: 8, runSpacing: 8, children: [...mine.map(own), newPlace, ...usual.map(ready)]),
+          for (final (k, n, l) in lists.placeGroups)
+            if (k != 'church' || fam.christian)
+              if ([for (final p in l) if (!has.contains(tr(p)) && !usual.contains(p)) ready(p)] case final r when r.isNotEmpty) ...[Head(tr(n)), Wrap(spacing: 8, runSpacing: 8, children: r)],
+        ],
       ],
+      if (found.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: found)],
       // The appointment may have a name of its own and still belongs to this place.
       if (at != null && !at.gone && title.text.trim() != label(at))
         Padding(padding: const EdgeInsets.only(top: 8), child: Rows([Line(tr('At: {0}', [label(at)]), lead: placePic(at), end: IconButton(icon: Icon(Icons.close, color: soft), tooltip: tr('Without this place'), onPressed: () => set(() => where = '')))])),
@@ -740,7 +792,7 @@ Future<void> editEvent(BuildContext context, {Item? e, DateTime? day, Item? at})
       ]),
       if (endGone) Hint(tr('The end was before the new beginning and was taken out.'), color: note),
       if (clash != null) Hint(tr('At that time there is already: {0}, {1}', [label(clash), clash.s('time')]), icon: Icons.warning_amber_rounded, color: note),
-      Head(tr('Who goes?')),
+      Head(tr('Who does it?')),
       Pick([('', tr('Everyone')), for (final p in fam.people) (p.id, p.s('name'))], (p) => p.isEmpty ? who.isEmpty : who.contains(p),
           (p) => set(() => p.isEmpty ? who = [] : who.contains(p) ? who.remove(p) : who.add(p))),
       const SizedBox(height: 12),

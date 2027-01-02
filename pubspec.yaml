@@ -1,7 +1,7 @@
 name: family_agenda
 description: KJT Family Agenda, a private helper for the family home.
 publish_to: none
-version: 1.4.0+8
+version: 1.5.0+9
 environment:
   sdk: ^3.5.0
 dependencies:
@@ -27,6 +27,7 @@ flutter:
     - assets/
     - assets/lang/
     - assets/pics/
+    - assets/flags/
     - fonts/OFL-Nunito.txt
     - fonts/OFL-NotoSans.txt
     - fonts/OFL-NotoSansArabic.txt

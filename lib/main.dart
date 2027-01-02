@@ -30,6 +30,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Noto Emoji'], await rootBundle.loadString('assets/pics/LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks(['flag-icons'], await rootBundle.loadString('assets/flags/LICENSE.txt'));
     for (final (f, n) in [('OFL-Nunito', 'Nunito'), ('OFL-NotoSans', 'Noto Sans'), ('OFL-NotoSansArabic', 'Noto Sans Arabic')]) {
       yield LicenseEntryWithLineBreaks([n], await rootBundle.loadString('fonts/$f.txt'));
     }
@@ -48,7 +49,7 @@ Future<void> main() async {
   runApp(const FamilyAgenda());
   unawaited(fam.sync());
   unawaited(updater.look());
-  unawaited(Device.linuxUpdates(() => say(tr('A new version is ready. It opens the next time you start the app.'))));
+  unawaited(Device.linuxUpdates(updater.waits));
 }
 
 /// Started by Android for a moment while the app is closed: reads what is new, tells it, and ends. Nothing is drawn.
@@ -146,6 +147,7 @@ class _FamilyAgendaState extends State<FamilyAgenda> with WidgetsBindingObserver
   void initState() {
     super.initState();
     warning = () => const SaveLine();
+    onTop = () => const UpdateBar();
     openSettings = (c) => open<void>(c, const Settings());
     HardwareKeyboard.instance.addHandler(_key);
     fam.addListener(follow);

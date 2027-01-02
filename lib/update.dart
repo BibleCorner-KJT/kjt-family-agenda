@@ -40,23 +40,40 @@ class Updater extends ChangeNotifier {
   bool _busy = false;
   DateTime _asked = DateTime(2000);
 
-  /// Asks for the number of the newest version: a few hundred letters, at the start and then every few hours.
-  Future<void> look() async {
-    if (!fam.autoUpdate || _busy || _path.isNotEmpty) return;
-    // Linux is updated by the system.
-    if (Platform.isLinux) return;
-    if (_url.isEmpty && DateTime.now().difference(_asked).inHours < 4) return;
+  /// What the last look by hand found: nothing yet, 'asking', 'fine', 'soon' (the system brings it), 'offline'.
+  String answer = '';
+
+  /// Linux has put the new version in place already; it opens with the next start.
+  bool restart = false;
+  void waits() {
+    restart = true;
+    notifyListeners();
+  }
+
+  void _say(String a) {
+    answer = a;
+    notifyListeners();
+  }
+
+  /// Asks for the number of the newest version: a few hundred letters, at the start and then every few hours. [now]: somebody pressed the button.
+  Future<void> look({bool now = false}) async {
+    if (_busy || _path.isNotEmpty) return;
+    // Linux is updated by the system. By itself the app asks nothing there.
+    if (!now && (!fam.autoUpdate || Platform.isLinux || _url.isEmpty && DateTime.now().difference(_asked).inHours < 4)) return;
     _busy = true;
+    if (now) _say('asking');
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
       if (_url.isEmpty) {
         final r = await (await http.getUrl(Uri.parse(updateAddress))).close();
-        if (r.statusCode != 200) return;
-        final j = jsonDecode(await r.transform(utf8.decoder).join()) as Map, a = j[Platform.isMacOS ? 'mac' : Platform.isWindows ? 'windows' : 'android'];
+        if (r.statusCode != 200) return _say('offline');
+        final j = jsonDecode(await r.transform(utf8.decoder).join()) as Map, a = j[Platform.isLinux ? 'linux' : Platform.isMacOS ? 'mac' : Platform.isWindows ? 'windows' : 'android'];
         _asked = DateTime.now();
         if (a is! Map) return;
         final v = '${a['version']}', url = '${a['url']}';
-        if (!newer(v, appVersion) || !url.startsWith(_from)) return;
+        if (!newer(v, appVersion)) return _say('fine');
+        if (Platform.isLinux) return _say('soon');
+        if (!url.startsWith(_from)) return;
         if (Platform.isWindows && !await signed(v, '${a['sha256']}', '${a['sig']}')) return;
         _url = url;
         _sum = '${a['sha256']}';
@@ -72,12 +89,12 @@ class Updater extends ChangeNotifier {
       if (await Device.metered()) return ready(_next);
     } catch (_) {
       // Without internet there is nothing to do; the next start looks again.
-      return;
+      return _say('offline');
     } finally {
       http.close(force: true);
       _busy = false;
     }
-    await _load();
+    if (!await _load() && now) _say('offline');
   }
 
   Future<File> _file() async => File('${(await Device.temp()).path}/${Platform.isWindows ? 'new-version.exe' : 'update.apk'}');
@@ -165,6 +182,7 @@ class Updater extends ChangeNotifier {
 
   void ready(String v) {
     version = v;
+    answer = '';
     notifyListeners();
   }
 }

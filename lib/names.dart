@@ -39,7 +39,7 @@ String keyOf(String t) {
   return _ids[bare(t)] ?? bare(t);
 }
 
-String keyOfItem(Item i) => i.s('g').isNotEmpty ? i.s('g') : keyOf(i.s('title'));
+String keyOfItem(Item i) => i.s('g').isNotEmpty ? nowCalled[i.s('g')] ?? i.s('g') : keyOf(i.s('title'));
 
 /// What is written for a name: the words of the person, and the number of a ready-made thing.
 Map<String, Object?> named(String t) => {'title': t.trim(), 'g': presetOf(t) ?? ''};
@@ -58,16 +58,24 @@ extension on List<String> {
 /// The category of a place in words.
 String kindText(Item p) => [
       for (final k in kindsOf(p))
-        k.startsWith('own:') ? k.substring(4) : tr(placeGroups.where((g) => g.$1 == k).firstOrNull?.$2 ?? k),
+        k.startsWith('own:') ? k.substring(4) : tr(placeGroups.where((g) => g.$1 == k).firstOrNull?.$2 ?? shopKindName(k)),
     ].join(', ');
 
 /// The name to show. Ready-made things change with the language, own words never.
-String label(Item i) => i.s('g').isEmpty ? i.s('title') : tr(i.s('g'));
+String label(Item i) => i.s('g').isEmpty ? i.s('title') : tr(nowCalled[i.s('g')] ?? i.s('g'));
 
 final _groceries = [for (final (_, l) in goods) ...l, for (final (_, l) in moreGoods) ...l];
 
 /// Groceries for these letters, the best first.
-List<String> findGoods(String q) {
+List<String> findGoods(String q) => _find(q, _groceries);
+
+/// Places, sports and appointments for these letters.
+List<String> findPlaces(String q, {bool church = true}) => _find(q, {...places, if (church) ...churchPlaces, for (final (k, _, l) in placeGroups) if (church || k != 'church') ...l}.toList());
+
+/// "milk, eggs, 2 bread" are three things. A comma inside a number stays: 1,5 kg.
+List<String> splitMany(String t) => [for (final p in t.split(RegExp(r'[\n;،]|,(?!\d)|(?<!\d),'))) if (p.trim().isNotEmpty) p.trim()];
+
+List<String> _find(String q, List<String> all) {
   q = q.trim().toLowerCase();
   if (q.isEmpty) return const [];
   int? rank(String n) {
@@ -76,7 +84,7 @@ List<String> findGoods(String q) {
   }
 
   final l = <(int, int, String)>[];
-  for (final (i, g) in _groceries.indexed) {
+  for (final (i, g) in all.indexed) {
     final r = [rank(tr(g)), for (final a in [if (lang != 'en') g, ...?alsoCalled[g]]) if (rank(a) case final r?) r + 1].whereType<int>();
     if (r.isNotEmpty) l.add((r.reduce((a, b) => a < b ? a : b), i, g));
   }

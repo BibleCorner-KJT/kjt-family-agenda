@@ -18,7 +18,7 @@ class Kids extends Screen {
   @override
   Widget view(BuildContext context) {
     final now = clock();
-    return Page1(tr('Kids'), actions: [if (fam.kids.isNotEmpty) BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'routine'))), BarIcon(Icons.person_add_alt, tr('Add a child'), () => addChild(context)), const WhoDot()], [
+    return Page1(tr('Kids'), add: (tr('Add'), () => addAnything(context)), actions: [if (fam.kids.isNotEmpty) BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'routine'))), BarIcon(Icons.person_add_alt, tr('Add a child'), () => addChild(context)), const WhoDot()], [
       const SyncLine(),
       if (fam.kids.isEmpty) ...[Empty(tr('No children yet.')), Big.green(tr('Add a child'), () => addChild(context), icon: Icons.add)],
       for (final k in fam.kids) _card(context, k, now),
@@ -138,7 +138,7 @@ class KidPage extends Screen {
     if (k == null || b == null || k.gone) return Page1(tr('Kids'), const []);
     final now = clock(), work = b.of('homework').where((h) => !h.b('done') || h.s('due').compareTo(dayKey(plus(now, -7))) >= 0).toList()..sort((x, y) => '${x.b('done')}${x.s('due')}'.compareTo('${y.b('done')}${y.s('due')}'));
     final stars = fam.starsOf(b), deeds = deedsOf(b, now);
-    return Page1(k.s('name'), actions: [
+    return Page1(k.s('name'), add: (tr('Add'), () => addAnything(context, kid: k)), actions: [
       BarIcon(Icons.print_outlined, tr('Print'), () => open(context, PaperPage(what: 'child', kid: k.id))),
       BarIcon(Icons.edit_outlined, tr('Change'), () => editPerson(context, p: k)),
     ], bottom: Big.green(tr('Open the page of {0}', [k.s('name')]), () => toChild(context, k), icon: Icons.child_care), [
@@ -182,6 +182,8 @@ class KidPage extends Screen {
 
 /// The same sheet for parents and for the child. A child changes only what it wrote itself.
 Future<void> editHomework(BuildContext context, Box b, {Item? h, DateTime? day, bool byChild = false}) {
+  final grown = byChild ? const <Item>[] : [for (final p in fam.people) if (!p.b('child')) p];
+  var who = h?.s('who') ?? '';
   final title = TextEditingController(text: h?.s('title') ?? '');
   var due = readDay(h?.s('due') ?? '') ?? day ?? fam.bagDay(plus(dayOf(clock()), 1), school: byChild ? b.items['profile']?.n('school', 31) : null), pack = h?.b('pack') ?? false;
   return sheet(context, h == null ? tr('New homework') : h.s('title'), (c, set) => [
@@ -193,10 +195,11 @@ Future<void> editHomework(BuildContext context, Box b, {Item? h, DateTime? day, 
           final d = await askDay(c, due);
           if (d != null) set(() => due = d);
         }, icon: Icons.calendar_today_outlined),
+        if (grown.length > 1) ...[Head(tr('Who helps?')), Pick([('', tr('Not decided')), for (final p in grown) (p.id, p.s('name'))], (p) => p == who, (p) => set(() => who = p))],
         const SizedBox(height: 4),
         Rows([Line(tr('Pack it into the school bag'), lead: Icon(Icons.backpack_outlined, color: brand), end: Switch(value: pack, onChanged: (v) => set(() => pack = v), activeTrackColor: brand), tap: () => set(() => pack = !pack))]),
         Big.green(tr('Save'), title.text.trim().isEmpty ? null : () {
-          fam.step(() => fam.put(b.id, 'homework', {'title': title.text.trim().replaceFirst(RegExp(r',$'), ''), 'due': dayKey(due), if (pack || h != null && h.f.containsKey('pack')) 'pack': pack, if (h == null) 'done': false, if (h == null && byChild) 'by': 'child'}, id: h?.id));
+          fam.step(() => fam.put(b.id, 'homework', {'title': title.text.trim().replaceFirst(RegExp(r',$'), ''), 'due': dayKey(due), if (pack || h != null && h.f.containsKey('pack')) 'pack': pack, if (!byChild && (who.isNotEmpty || h != null && h.f.containsKey('who'))) ...{'who': who, 'help': fam.nameOf(who)}, if (h == null) 'done': false, if (h == null && byChild) 'by': 'child'}, id: h?.id));
           Navigator.pop(c);
         }),
         if (h != null)

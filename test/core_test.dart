@@ -473,6 +473,36 @@ void main() {
     }
   });
 
+  test('typing, favourite lists, new names and who brings it', () async {
+    expect(splitMany('milk, eggs,2 bread'), ['milk', 'eggs', '2 bread']);
+    expect(splitMany('1,5 kg flour'), ['1,5 kg flour']);
+    expect(findPlaces('tenn').first, 'Tennis');
+    final f = Family(null);
+    await f.load();
+    await f.start(christian: true);
+    // A list of an older version keeps its thing, under the new name.
+    f.put(f.mainId, 'buy', {'title': 'Parmesan', 'g': 'Parmesan', 'shop': ''}, id: 'old');
+    expect(label(f.main.items['old']!), 'Parmigiano Reggiano');
+    expect(f.addToShopping('Parmesan').$2, true);
+    expect(f.addToShopping('Parmigiano Reggiano').$2, true);
+    expect(f.addToShopping('Prosciutto').$2, false);
+    expect(f.addToShopping('Prosciutto di Parma').$2, true);
+    final id = f.put(f.mainId, 'fav', {'title': 'Weekly', 'goods': [DayOfFamily.favOf('Milk', '2 L'), DayOfFamily.favOf('Grandma flour', '')]});
+    final a = f.useFav(f.main.items[id]!);
+    expect(f.onList('Milk')!.s('qty'), '2 L');
+    expect(f.onList('Grandma flour'), isNotNull);
+    f.undo(a);
+    expect(f.toBuy(clock()).any((i) => i.s('title') == 'Grandma flour'), false);
+    // What is bought often comes first.
+    for (var n = 0; n < 2; n++) {
+      f.finishShopping([f.addToShopping('Bread').$1], clock());
+    }
+    f.finishShopping([f.addToShopping('Butter').$1], clock());
+    expect(f.recent(clock()).first, 'Bread');
+    f.saveSettings({'hide': ['Baby']});
+    expect(f.hidden, {'Baby'});
+  });
+
   test('undo', () async {
     final f = Family(null);
     await f.load();

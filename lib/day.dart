@@ -110,13 +110,13 @@ extension DayOfFamily on Family {
   /// Bought: usual things come back by themselves, the others leave the list.
   Act finishShopping(Iterable<Item> bought, DateTime now) => step(() {
         for (final i in bought.toList()) {
-          final every = i.n('every');
+          final every = i.n('every'), times = {'times': i.n('times') + 1};
           if (i.s('rep') == 'month') {
             // Always the same day of the month: bought on the 31st, it comes back on 28 February and on 31 March.
             final first = i.s('first').isEmpty ? dayKey(now) : i.s('first');
-            put(mainId, 'buy', {'cart': false, 'first': first, 'until': dayKey(nextFall(first, 'month', plus(now, 1))!)}, id: i.id);
+            put(mainId, 'buy', {...times, 'cart': false, 'first': first, 'until': dayKey(nextFall(first, 'month', plus(now, 1))!)}, id: i.id);
           } else {
-            put(mainId, 'buy', every > 0 ? {'cart': false, 'until': dayKey(plus(now, every))} : {'x': true, 'cart': false, 'bought': dayKey(now)}, id: i.id);
+            put(mainId, 'buy', every > 0 ? {...times, 'cart': false, 'until': dayKey(plus(now, every))} : {...times, 'x': true, 'cart': false, 'bought': dayKey(now)}, id: i.id);
           }
         }
         // The day that a shop was given is over once it was visited.
@@ -174,7 +174,7 @@ extension DayOfFamily on Family {
     final same = 'buy:$s:${keyOf(title)}', taken = main.items[same]?.gone == false;
     final id = put(mainId, 'buy', {
       ...named(title), 'shop': s, 'qty': qty, 'every': every, 'cart': false, 'until': '', 'x': false,
-      if (rep.isNotEmpty || main.items[same] != null) 'rep': rep, if (main.items[same] != null) 'first': '', if (why.isNotEmpty || main.items[same] != null) 'why': why,
+      if (rep.isNotEmpty || main.items[same] != null) 'rep': rep, if (main.items[same] != null) 'first': '', if (why.isNotEmpty || main.items[same] != null) 'why': why, if (main.items[same] != null) 'who': '',
     }, id: taken ? null : same);
     return (main.items[id]!, false);
   }
@@ -190,9 +190,9 @@ extension DayOfFamily on Family {
     }
   }
 
-  /// What was on the lists lately and is not now.
+  /// What the family buys most, then what was on the lists lately; not what is on them now.
   List<String> recent(DateTime now, {int n = 8}) {
-    final on = {for (final i in toBuy(now)) keyOfItem(i)}, all = [for (final i in main.items.values) if (i.kind == 'buy' && i.s('title').isNotEmpty) i]..sort((a, b) => _newest(b).compareTo(_newest(a)));
+    final on = {for (final i in toBuy(now)) keyOfItem(i)}, all = [for (final i in main.items.values) if (i.kind == 'buy' && i.s('title').isNotEmpty) i]..sort((a, b) => a.n('times') != b.n('times') ? b.n('times') - a.n('times') : _newest(b).compareTo(_newest(a)));
     final l = <String, String>{};
     for (final i in all) {
       if (!on.contains(keyOfItem(i))) l.putIfAbsent(keyOfItem(i), () => label(i));
@@ -200,6 +200,21 @@ extension DayOfFamily on Family {
     }
     return l.values.toList();
   }
+
+  /// Lists that the family saved to put them on the shopping list again with one tap.
+  List<Item> get favs => main.of('fav').toList()..sort((a, b) => a.s('title').toLowerCase().compareTo(b.s('title').toLowerCase()));
+
+  /// One thing of such a list is kept as "amount, tab, name"; of a ready-made thing it is the name that never changes.
+  static String favOf(String title, String qty) => '$qty\t${presetOf(title) ?? title.trim()}';
+  static (String, String) favGood(String s) => (tr(nowCalled[s.split('\t').last] ?? s.split('\t').last), s.contains('\t') ? s.split('\t').first : '');
+  Act useFav(Item f, {String? shop}) => step(() {
+        for (final (t, q) in f.l('goods').map(favGood)) {
+          addToShopping(t, shop: shop, qty: q);
+        }
+      });
+
+  /// Groups that this family never buys from.
+  Set<String> get hidden => {...?settings?.l('hide')};
 
   /// A routine or a chore, once for this child and group. True when it was there already.
   (Item?, bool) addTask(Box b, String group, String title, int days) {

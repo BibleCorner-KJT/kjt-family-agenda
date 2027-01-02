@@ -16,6 +16,21 @@ Widget placePic(Item p, {double size = 30}) {
   return picOf(p, size: size) ?? pic(g, other: 'pin', size: size)!;
 }
 
+/// A place as a button with its picture.
+class PlaceChip extends StatelessWidget {
+  final Widget lead;
+  final String name;
+  final VoidCallback tap;
+  final Color? color;
+  const PlaceChip(this.lead, this.name, this.tap, {super.key, this.color});
+  PlaceChip.of(Item p, this.tap, {super.key, this.color}) : lead = placePic(p, size: 28), name = label(p);
+  @override
+  Widget build(BuildContext context) => Material(color: color ?? tint, borderRadius: BorderRadius.circular(16), child: InkWell(
+        borderRadius: BorderRadius.circular(16), onTap: tap,
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Row(mainAxisSize: MainAxisSize.min, children: [Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: lead), Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)))])),
+      ));
+}
+
 /// Every place of the family, by category. Saved once, then only tapped.
 class Places extends Screen {
   const Places({super.key});
@@ -23,12 +38,12 @@ class Places extends Screen {
   Widget view(BuildContext context) {
     final all = fam.places, own = {for (final p in all) for (final k in kindsOf(p)) if (k.startsWith('own:')) k};
     final parts = [(tr('Shops'), [for (final p in all) if (isShop(p)) p]), for (final (k, n, _) in placeGroups) (tr(n), [for (final p in all) if (kindsOf(p).contains(k)) p]), for (final k in own) (k.substring(4), [for (final p in all) if (kindsOf(p).contains(k)) p])];
-    return Page1(tr('Places'), add: (tr('Add a place'), () => editPlace(context)), [
+    return Page1(tr('Shops and places'), add: (tr('New shop or place'), () => editPlace(context)), [
       if (all.isEmpty) ...[
         Empty(tr('No places yet.')),
         Text(tr('Shops, bank, doctor, church, grandparents: save each place once. Then a tap is enough to plan it.'), style: TextStyle(color: soft)),
         const SizedBox(height: 10),
-        Big.green(tr('Add a place'), () => editPlace(context), icon: Icons.add),
+        Big.green(tr('New shop or place'), () => editPlace(context), icon: Icons.add),
       ],
       for (final (n, l) in parts)
         if (l.isNotEmpty) ...[
@@ -76,13 +91,13 @@ class PlacePage extends Screen {
 }
 
 /// A new place, or a change. [visit]: only who goes to this shop, and when.
-Future<void> editPlace(BuildContext context, {Item? p, bool visit = false, DateTime? day}) {
+Future<String?> editPlace(BuildContext context, {Item? p, bool visit = false, DateTime? day}) {
   final name = TextEditingController(text: p == null ? '' : label(p)), own = TextEditingController();
   final addr = TextEditingController(text: p?.s('addr') ?? ''), phone = TextEditingController(text: p?.s('phone') ?? ''), hours = TextEditingController(text: p?.s('hours') ?? '');
   var kinds = p == null ? <String>{} : {...kindsOf(p)}, who = p?.s('who') ?? '', on = day ?? readDay(p?.s('day') ?? '');
   var group = p == null ? '' : isShop(p) ? 'shop' : kinds.first.startsWith('own:') ? 'own' : kinds.first;
   if (group == 'own') own.text = kinds.first.substring(4);
-  return sheet(context, p == null ? tr('New place') : label(p), (c, set) {
+  return sheet<String>(context, p == null ? tr('New shop or place') : label(p), (c, set) {
     if (group == 'own') kinds = {if (own.text.trim().isNotEmpty) 'own:${own.text.trim()}'};
     final shop = group == 'shop', names = placeGroups.where((g) => g.$1 == group).firstOrNull?.$3 ?? const <String>[];
     return [
@@ -96,12 +111,12 @@ Future<void> editPlace(BuildContext context, {Item? p, bool visit = false, DateT
         if (group == 'own') ...[const SizedBox(height: 10), TextField(controller: own, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('Your own category')), onChanged: (_) => set(() {}))],
         if (shop) ...[
           Head(tr('What does it have? Several are possible.')),
-          Pick([for (final k in shopKinds) (k, tr(k))], kinds.contains, (k) => set(() => kinds.contains(k) ? kinds.remove(k) : kinds.add(k)), pics: true),
+          PickFew([for (final k in shopKinds) (k, tr(shopKindName(k)))], kinds.contains, (k) => set(() => kinds.contains(k) ? kinds.remove(k) : kinds.add(k)), pics: true),
         ],
         if (group.isNotEmpty) ...[
           Head(tr('What is it called?')),
           TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(hintText: shop ? tr('Name of the shop') : tr('Name of the place')), onChanged: (_) => set(() {})),
-          if (name.text.isEmpty && names.isNotEmpty) ...[const SizedBox(height: 10), Pick([for (final n in names) (n, tr(n))], (_) => false, (n) => set(() => name.text = tr(n)), pics: true)],
+          if (name.text.isEmpty && names.isNotEmpty) ...[const SizedBox(height: 10), PickFew([for (final n in names) (n, tr(n))], (_) => false, (n) => set(() => name.text = tr(n)), pics: true)],
           if (p != null) PictureLine(name.text, () => set(() {})),
           Head(tr('Only if you like')),
           TextField(controller: addr, textCapitalization: TextCapitalization.words, decoration: InputDecoration(hintText: tr('Address'), prefixIcon: Icon(Icons.place_outlined, color: soft))),
@@ -112,8 +127,7 @@ Future<void> editPlace(BuildContext context, {Item? p, bool visit = false, DateT
         ],
       ],
       if (visit || shop && p != null) ...[
-        Head(tr('Who goes?')),
-        Pick([('', tr('Not decided')), for (final x in fam.people) (x.id, x.s('name'))], (x) => x == who, (x) => set(() => who = x)),
+        ...whoDoes(who, (x) => set(() => who = x)),
         Head(tr('When?')),
         Pick([('', tr('As soon as it suits')), if (on case final d?) ('day', nearDay(d, clock())), ('choose', tr('Choose a day'))], (v) => v == (on == null ? '' : 'day'), (v) async {
           if (v == '') set(() => on = null);
@@ -124,13 +138,14 @@ Future<void> editPlace(BuildContext context, {Item? p, bool visit = false, DateT
       ],
       const SizedBox(height: 12),
       Big.green(tr('Save'), name.text.trim().isEmpty || kinds.isEmpty ? null : () {
-        fam.step(() => fam.put(fam.mainId, 'shop', {
+        late String id;
+        fam.step(() => id = fam.put(fam.mainId, 'shop', {
               if (p == null || name.text.trim() != label(p)) ...named(name.text),
               if (!visit) 'cats': kinds.toList(),
               for (final (k, t) in [('addr', addr), ('phone', phone), ('hours', hours)]) if (t.text.trim().isNotEmpty || p != null && p.f.containsKey(k)) k: t.text.trim(),
               if (visit || p != null) ...{'who': who, 'day': on == null ? '' : dayKey(on!)},
             }, id: p?.id));
-        Navigator.pop(c);
+        Navigator.pop(c, id);
       }),
       if (p != null && !visit)
         Big.plain(tr('Delete'), () async {

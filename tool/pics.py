@@ -1,6 +1,7 @@
 """Makes the small pictures beside the ready-made things: assets/pics/*.png and lib/pics.dart.
 Most are from Noto Emoji by Google (Apache License 2.0, npm package @iconify-json/noto); the others are drawn here.
-Use: python3 tool/pics.py <folder with the unpacked npm package>"""
+The flags are from flag-icons (MIT License, npm package flag-icons).
+Use: python3 tool/pics.py <folder with the unpacked npm package> <folder with the unpacked flag-icons>"""
 import io, json, os, re, subprocess, sys
 from PIL import Image
 
@@ -104,7 +105,7 @@ MAP = {
     'Notebooks': 'notebook', 'Pencils': 'pencil', 'Pens': 'pen', 'Glue stick': 'glue', 'Eraser': 'eraser', 'Colouring pencils': 'crayon', 'Paper': 'page-facing-up', 'Scissors': 'scissors', 'Ruler': 'straight-ruler',
     'Light bulbs': 'light-bulb', 'Batteries': 'battery', 'Candles': 'candle',
     # the groups
-    'Chicken and poultry': 'chicken', 'Meat': 'cut-of-meat', 'Fish and seafood': 'tropical-fish', 'Vegetables': 'carrot', 'Fruit': 'red-apple', 'Milk, cheese and eggs': 'glass-of-milk', 'Dry food': 'sheaf-of-rice', 'Fasting food': 'olive', 'Drinks': 'cup-with-straw', 'Frozen': 'frozen-veg', 'Cleaning': 'broom', 'Bathroom': 'bathtub', 'Baby': 'baby-bottle', 'Medicine chest': 'pill', 'School': 'school', 'Home and light': 'light-bulb',
+    'Chicken and poultry': 'chicken', 'Meat': 'cut-of-meat', 'Fish and seafood': 'tropical-fish', 'Vegetables': 'carrot', 'Fruit': 'red-apple', 'Milk and eggs': 'glass-of-milk', 'Dry food': 'sheaf-of-rice', 'Fasting food': 'olive', 'Drinks': 'cup-with-straw', 'Frozen': 'frozen-veg', 'Cleaning': 'broom', 'Bathroom': 'bathtub', 'Baby': 'baby-bottle', 'Medicines': 'pill', 'School': 'school', 'Home and light': 'light-bulb',
     # shops
     'Supermarket': 'shopping-cart', 'Butcher': 'cut-of-meat', 'Bakery': 'croissant', 'Greengrocer': 'leafy-green', 'Fish shop': 'tropical-fish', 'Pharmacy': 'pill', 'Hardware shop': 'toolbox', 'School shop': 'notebook',
     # routines and chores
@@ -159,7 +160,7 @@ MAP.update({
     'Fresh coriander': 'coriander', 'Dill': 'dill', 'Basil': 'herb', 'Rosemary': 'herb', 'Thyme': 'herb', 'Oregano': 'herb', 'Sage': 'herb', 'Chives': 'herb', 'Bay leaves': 'herb', 'Curry leaves': 'herb', 'Lemongrass': 'herb',
     'Kale': 'leafy-green', 'Rocket': 'leafy-green', 'Chillies': 'hot-pepper', 'Sweetcorn': 'ear-of-corn', 'Sweet potatoes': 'roasted-sweet-potato', 'Pumpkin': 'pumpkin', 'Ginger': 'ginger-root', 'Peas': 'pea-pod',
     'Limes': 'lime', 'Mandarins': 'tangerine', 'Blueberries': 'blueberries', 'Mangoes': 'mango', 'Melon': 'melon',
-    'Halloumi': 'halloumi', 'Feta': 'feta', 'Mozzarella': 'mozzarella', 'Cream cheese': 'labneh', 'Cottage cheese': 'labneh', 'Ricotta': 'labneh', 'Paneer': 'feta', 'Akkawi': 'white-cheese', 'Cheddar': 'cheese-wedge', 'Parmesan': 'cheese-wedge', 'Gouda': 'cheese-wedge', 'Brie': 'cheese-wedge', 'Kashkaval': 'cheese-wedge', 'Manchego': 'cheese-wedge',
+    'Halloumi': 'halloumi', 'Feta': 'feta', 'Mozzarella': 'mozzarella', 'Cream cheese': 'labneh', 'Cottage cheese': 'labneh', 'Ricotta': 'labneh', 'Paneer': 'feta', 'Akkawi': 'white-cheese', 'Cheddar': 'cheese-wedge', 'Parmigiano Reggiano': 'cheese-wedge', 'Gouda': 'cheese-wedge', 'Brie': 'cheese-wedge', 'Kashkaval': 'cheese-wedge', 'Manchego': 'cheese-wedge',
     'Greek yoghurt': 'yoghurt', 'Laban': 'yoghurt', 'Kefir': 'yoghurt', 'Sour cream': 'cream-carton', 'Whipping cream': 'cream-carton', 'Ghee': 'butter', 'Condensed milk': 'can-plain', 'Evaporated milk': 'can-plain', 'Oat milk': 'plant-milk', 'Soy milk': 'plant-milk', 'Almond milk': 'plant-milk', 'Coconut milk': 'plant-milk',
     'Grouper': 'grouper', 'Crab': 'crab', 'Lobster': 'lobster', 'Oysters': 'oyster', 'Clams': 'oyster', 'Scallops': 'oyster', 'Halibut': 'white-fish', 'Cod': 'white-fish', 'Haddock': 'white-fish',
     'Brisket': 'roast', 'Beef cubes': 'stew', 'Beef strips': 'stew', 'Lamb cubes': 'stew', 'Burgers': 'hamburger', 'Rack of lamb': 'lamb-chop', 'Lamb shanks': 'lamb-leg', 'Chicken drumsticks': 'poultry-leg', 'Chicken tenders': 'chicken-boneless', 'Turkey breast': 'chicken-breast',
@@ -202,7 +203,7 @@ DRAWN.update({
     'mayo': tub('#FBF6E6', '#3F7FBF', '<path d="M44 66c10 8 30 8 40 0v22c-10 8-30 8-40 0Z" fill="#F0D98A"/>'),
     'mustard': bottle('#E3B12E', '#8A5A1E', mark='<circle cx="58" cy="84" r="5" fill="#C48A1E"/><circle cx="70" cy="90" r="5" fill="#C48A1E"/><circle cx="68" cy="79" r="4" fill="#C48A1E"/>'),
 })
-MAP.update({'Chocolate cake': 'choc-cake', 'Cheesecake': 'cheesecake', 'Birthday cake': 'birthday-cake', 'Carrot cake': 'carrot-cake', 'Cupcakes': 'cupcake', 'Doughnuts': 'doughnut', 'Croissants': 'croissant', 'Pie': 'pie', 'Baklava': 'baklava', 'Candy': 'candy', 'Cakes and sweets': 'shortcake', 'Spices and sauces': 'spices', 'Snacks': 'popcorn', 'Oats': 'bowl-with-spoon', 'Black pepper': 'spices', 'Ketchup': 'ketchup', 'Mayonnaise': 'mayo', 'Mustard': 'mustard', 'Stock': 'pot-of-food', 'Pickles': 'pickles', 'Crisps': 'crisps', 'Popcorn': 'popcorn', 'Crackers': 'cracker', 'Raisins': 'raisins', 'Kitchen things': 'roll-of-paper', 'Baking paper': 'baking-paper', 'Cling film': 'foil', 'Freezer bags': 'freezer-bag', 'Food containers': 'bento-box', 'Napkins': 'napkin', 'Clothes': 't-shirt', 'Socks': 'socks', 'Underwear': 'briefs', 'T-shirts': 't-shirt', 'Trousers': 'jeans', 'Pyjamas': 'pyjamas', 'Coat': 'coat', 'Hat': 'billed-cap', 'Scarf': 'scarf', 'Matches': 'matches', 'Tools and garden': 'toolbox', 'Screws': 'screw', 'Nails': 'nail', 'Hammer': 'hammer', 'Screwdriver': 'screwdriver', 'Garden soil': 'potted-plant', 'Seeds': 'seedling', 'Pets': 'paw-prints', 'Cat food': 'cat-face', 'Dog food': 'dog-face', 'Cat litter': 'cat-face', 'Pet treats': 'bone', 'Pita': 'flatbread', 'Wholemeal bread': 'bread', 'Burger buns': 'hamburger', 'Groceries': 'shopping-cart', 'Clothes shop': 'jeans', 'Pet shop': 'paw-prints', 'Another shop': 'shopping-bags', 'Money and offices': 'bank', 'Health': 'stethoscope', 'School and lessons': 'school', 'Family and friends': 'house-with-garden', 'Free time': 'deciduous-tree', 'Post office': 'post-office', 'Town hall': 'classical-building', 'Hospital': 'hospital', 'Optician': 'glasses', 'Our church': 'church', 'Monastery': 'church', 'Nursery': 'teddy-bear', 'Grandparents': 'house-with-garden', 'Godparents': 'house-with-garden', 'Cousins': 'house', 'Friends': 'hugging-face', 'Park': 'deciduous-tree', 'Library': 'books', 'Playground': 'playground-slide', 'Restaurant': 'fork-and-knife-with-plate', 'Change a light bulb': 'light-bulb', 'Clean the windows': 'window', 'Clean the fridge': 'broom', 'Cut the grass': 'seedling', 'Share your toys': 'teddy-bear', 'Call grandma': 'telephone-receiver', 'Help without being asked': 'raised-hand', 'Say sorry': 'handshake', 'Comfort someone': 'hugging-face', 'Visit someone who is ill': 'bouquet', 'Give something away': 'wrapped-gift', 'Pray for someone': 'folded-hands', 'Light a candle for someone': 'candle', 'Well done': 'thumbs-up', 'Bravo': 'clapping-hands', 'Excellent work': 'glowing-star', 'Gift': 'wrapped-gift', 'Flowers': 'bouquet', 'Umbrella': 'umbrella', 'Key': 'key', 'Clock': 'alarm-clock', 'Camera': 'camera', 'Computer': 'laptop', 'Television': 'television', 'Bicycle': 'bicycle', 'Bus': 'bus', 'Train': 'train', 'Boat': 'sailboat', 'Aeroplane': 'airplane', 'Suitcase': 'luggage', 'Tent': 'tent', 'Bucket': 'bucket', 'Plug': 'electric-plug', 'Chair': 'chair', 'Sofa': 'couch-and-lamp', 'Mirror': 'mirror', 'Letter': 'envelope', 'Parcel': 'package', 'Tree': 'deciduous-tree', 'Sun': 'sun', 'Snow': 'snowflake', 'Pan': 'cooking', 'Bowl': 'bowl-with-spoon', 'Salad': 'green-salad', 'Soup': 'steaming-bowl', 'Sandwich': 'sandwich', 'Burger': 'hamburger', 'Jar': 'jar', 'Rabbit': 'rabbit-face', 'Bird': 'bird', 'Horse': 'horse-face', 'Guitar': 'guitar', 'Piano': 'musical-keyboard', 'Drum': 'drum', 'Basketball': 'basketball', 'Tennis': 'tennis', 'Glasses': 'glasses', 'Ring': 'ring', 'Handbag': 'handbag', 'Ladder': 'ladder', 'Puzzle': 'puzzle-piece', 'Balloon': 'balloon', 'Muffins': 'cupcake', 'Brownies': 'choc-cake', 'Tart': 'pie', 'Apple pie': 'pie', 'Waffles': 'waffle', 'Pancakes': 'pancakes', 'Dark chocolate': 'chocolate-bar', 'Lollipops': 'lollipop', 'Pudding': 'custard', 'Ice lollies': 'shaved-ice', 'Cake candles': 'birthday-cake', 'Belt': 'briefs', 'Dress': 'dress', 'Skirt': 'dress', 'Shirt': 'necktie', 'Swimsuit': 'one-piece-swimsuit', 'Winter gloves': 'gloves', 'Jumper': 't-shirt', 'School uniform': 'necktie', 'Tape measure': 'straight-ruler', 'Spanner': 'wrench', 'Rope': 'knot', 'Plants': 'potted-plant', 'Flower pots': 'potted-plant', 'Straws': 'cup-with-straw', 'Paper cups': 'cup-with-straw', 'Cashews': 'peanuts', 'Almonds': 'peanuts', 'Walnuts': 'peanuts', 'Pistachios': 'peanuts'})
+MAP.update({'Chocolate cake': 'choc-cake', 'Cheesecake': 'cheesecake', 'Birthday cake': 'birthday-cake', 'Carrot cake': 'carrot-cake', 'Cupcakes': 'cupcake', 'Doughnuts': 'doughnut', 'Croissants': 'croissant', 'Pie': 'pie', 'Baklava': 'baklava', 'Candy': 'candy', 'Cakes and sweets': 'shortcake', 'Spices and sauces': 'spices', 'Snacks': 'popcorn', 'Oats': 'bowl-with-spoon', 'Black pepper': 'spices', 'Ketchup': 'ketchup', 'Mayonnaise': 'mayo', 'Mustard': 'mustard', 'Stock': 'pot-of-food', 'Pickles': 'pickles', 'Crisps': 'crisps', 'Popcorn': 'popcorn', 'Crackers': 'cracker', 'Raisins': 'raisins', 'Kitchen things': 'roll-of-paper', 'Baking paper': 'baking-paper', 'Cling film': 'foil', 'Freezer bags': 'freezer-bag', 'Food containers': 'bento-box', 'Napkins': 'napkin', 'Clothes': 't-shirt', 'Socks': 'socks', 'Underwear': 'briefs', 'T-shirts': 't-shirt', 'Trousers': 'jeans', 'Pyjamas': 'pyjamas', 'Coat': 'coat', 'Hat': 'billed-cap', 'Scarf': 'scarf', 'Matches': 'matches', 'Tools': 'toolbox', 'Screws': 'screw', 'Nails': 'nail', 'Hammer': 'hammer', 'Screwdriver': 'screwdriver', 'Garden soil': 'potted-plant', 'Seeds': 'seedling', 'Pets': 'paw-prints', 'Cat food': 'cat-face', 'Dog food': 'dog-face', 'Cat litter': 'cat-face', 'Pet treats': 'bone', 'Pita': 'flatbread', 'Wholemeal bread': 'bread', 'Burger buns': 'hamburger', 'Groceries': 'shopping-cart', 'Clothes shop': 'jeans', 'Pet shop': 'paw-prints', 'Another shop': 'shopping-bags', 'Money and offices': 'bank', 'Health': 'stethoscope', 'School and lessons': 'school', 'Family and friends': 'house-with-garden', 'Free time': 'deciduous-tree', 'Post office': 'post-office', 'Town hall': 'classical-building', 'Hospital': 'hospital', 'Optician': 'glasses', 'Our church': 'church', 'Monastery': 'church', 'Nursery': 'teddy-bear', 'Grandparents': 'house-with-garden', 'Godparents': 'house-with-garden', 'Cousins': 'house', 'Friends': 'hugging-face', 'Park': 'deciduous-tree', 'Library': 'books', 'Playground': 'playground-slide', 'Restaurant': 'fork-and-knife-with-plate', 'Change a light bulb': 'light-bulb', 'Clean the windows': 'window', 'Clean the fridge': 'broom', 'Cut the grass': 'seedling', 'Share your toys': 'teddy-bear', 'Call grandma': 'telephone-receiver', 'Help without being asked': 'raised-hand', 'Say sorry': 'handshake', 'Comfort someone': 'hugging-face', 'Visit someone who is ill': 'bouquet', 'Give something away': 'wrapped-gift', 'Pray for someone': 'folded-hands', 'Light a candle for someone': 'candle', 'Well done': 'thumbs-up', 'Bravo': 'clapping-hands', 'Excellent work': 'glowing-star', 'Gift': 'wrapped-gift', 'Flowers': 'bouquet', 'Umbrella': 'umbrella', 'Key': 'key', 'Clock': 'alarm-clock', 'Camera': 'camera', 'Computer': 'laptop', 'Television': 'television', 'Bicycle': 'bicycle', 'Bus': 'bus', 'Train': 'train', 'Boat': 'sailboat', 'Aeroplane': 'airplane', 'Suitcase': 'luggage', 'Tent': 'tent', 'Bucket': 'bucket', 'Plug': 'electric-plug', 'Chair': 'chair', 'Sofa': 'couch-and-lamp', 'Mirror': 'mirror', 'Letter': 'envelope', 'Parcel': 'package', 'Tree': 'deciduous-tree', 'Sun': 'sun', 'Snow': 'snowflake', 'Pan': 'cooking', 'Bowl': 'bowl-with-spoon', 'Salad': 'green-salad', 'Soup': 'steaming-bowl', 'Sandwich': 'sandwich', 'Burger': 'hamburger', 'Jar': 'jar', 'Rabbit': 'rabbit-face', 'Bird': 'bird', 'Horse': 'horse-face', 'Guitar': 'guitar', 'Piano': 'musical-keyboard', 'Drum': 'drum', 'Basketball': 'basketball', 'Tennis': 'tennis', 'Glasses': 'glasses', 'Ring': 'ring', 'Handbag': 'handbag', 'Ladder': 'ladder', 'Puzzle': 'puzzle-piece', 'Balloon': 'balloon', 'Muffins': 'cupcake', 'Brownies': 'choc-cake', 'Tart': 'pie', 'Apple pie': 'pie', 'Waffles': 'waffle', 'Pancakes': 'pancakes', 'Dark chocolate': 'chocolate-bar', 'Lollipops': 'lollipop', 'Pudding': 'custard', 'Ice lollies': 'shaved-ice', 'Cake candles': 'birthday-cake', 'Belt': 'briefs', 'Dress': 'dress', 'Skirt': 'dress', 'Shirt': 'necktie', 'Swimsuit': 'one-piece-swimsuit', 'Winter gloves': 'gloves', 'Jumper': 't-shirt', 'School uniform': 'necktie', 'Tape measure': 'straight-ruler', 'Spanner': 'wrench', 'Rope': 'knot', 'Plants': 'potted-plant', 'Flower pots': 'potted-plant', 'Straws': 'cup-with-straw', 'Paper cups': 'cup-with-straw', 'Cashews': 'peanuts', 'Almonds': 'peanuts', 'Walnuts': 'peanuts', 'Pistachios': 'peanuts'})
 
 # Ham and cold cuts, smoked fish, and nuts that can be told apart.
 def folds(c, d, f): return ''.join(f'<path d="M{x} {y}c-4-18 8-28 22-26 8-12 30-10 32 4 14 0 20 14 10 24-12 14-58 16-64-2Z" fill="{c}"/><path d="M{x+6} {y+8}c14 10 44 8 56-4" stroke="{f}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M{x+16} {y-8}c6-10 16-10 20-2M{x+40} {y-12}c6-6 14-4 16 4" stroke="{d}" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((48, 44), (12, 64), (44, 88)))
@@ -231,7 +232,7 @@ DRAWN.update({
     'dried-apricots': ''.join(f'<ellipse cx="{x}" cy="{y}" rx="27" ry="21" fill="#D9772A"/><ellipse cx="{x}" cy="{y-2}" rx="21" ry="15" fill="#F0993E"/><path d="M{x-12} {y-2}c8 5 16 5 24 0" stroke="#C0641E" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y in ((40, 40), (88, 54), (48, 88))),
 })
 MAP.update({
-    'Ham and cold cuts': 'ham', 'Nuts and dried fruit': 'almonds', 'Prosciutto': 'prosciutto', 'Ham': 'ham', 'Salami': 'salami', 'Mortadella': 'mortadella', 'Turkey slices': 'turkey-slices', 'Pastrami': 'pastrami', 'Pepperoni': 'pepperoni', 'Chorizo': 'chorizo', 'Bresaola': 'bresaola', 'Bacon': 'bacon',
+    'Ham and cold cuts': 'ham', 'Nuts and dried fruit': 'almonds', 'Prosciutto di Parma': 'prosciutto', 'Ham': 'ham', 'Salami': 'salami', 'Mortadella': 'mortadella', 'Turkey slices': 'turkey-slices', 'Pastrami': 'pastrami', 'Pepperoni': 'pepperoni', 'Chorizo': 'chorizo', 'Bresaola': 'bresaola', 'Bacon': 'bacon',
     'Pancetta': 'bacon', 'Speck': 'prosciutto', 'Serrano ham': 'prosciutto', 'Coppa': 'salami', 'Smoked turkey': 'turkey-slices', 'Roast beef slices': 'pastrami', 'Corned beef': 'pastrami', 'Basturma': 'bresaola', 'Sujuk': 'chorizo', 'Hot dogs': 'sausages', 'Pâté': 'hummus',
     'Smoked salmon': 'smoked-salmon', 'Tuna steak': 'steak', 'Fresh sardines': 'market-fish', 'Herring': 'market-fish', 'Smoked trout': 'smoked-salmon', 'Smoked mackerel': 'market-fish', 'Tinned salmon': 'tuna', 'Crab sticks': 'shrimp', 'Fish roe': 'hummus',
     'Almonds': 'almonds', 'Pistachios': 'pistachios', 'Cashews': 'cashews', 'Walnuts': 'walnuts', 'Brazil nuts': 'brazil-nuts', 'Hazelnuts': 'hazelnuts', 'Peanuts': 'peanuts', 'Pecans': 'pecans', 'Macadamia nuts': 'macadamias', 'Pine nuts': 'pine-nuts', 'Dried apricots': 'dried-apricots',
@@ -317,7 +318,7 @@ labneh:Mascarpone,Ashta
 baguette-bread:Ciabatta
 bread:Focaccia,Panettone
 breadsticks:Breadsticks,Churros,Ladyfingers
-cheese-wedge:Parmesan,Manchego,Pecorino,Gorgonzola
+cheese-wedge:Parmigiano Reggiano,Manchego,Pecorino,Gorgonzola
 tortillas:Corn tortillas,Tostadas
 taco:Taco shells
 jalapeno:Jalapeños
@@ -338,15 +339,178 @@ lemon:Dried limes
 steak:Shawarma meat
 sausages:Makanek
 stew:Awarma
-vine-leaves:Lebanese and Arab kitchen
-spaghetti:Italian kitchen
-tortillas:Spanish and Latin kitchen
 pear:Guavas,Quinces
 strawberry:Lychees
 peach:Persimmons,Loquats
 almonds:Green almonds
 pineapple:Starfruit""")
 for k in ('Starfruit', 'Guavas', 'Lychees'): MAP.pop(k)
+
+# Since 1.5.0: tools, garden, medicines, clothes, sports and places.
+DRAWN.update({
+    'drill': '<path d="M14 34h62c8 0 12 5 12 12v8c0 7-4 12-12 12H14c-5 0-8-4-8-9V43c0-5 3-9 8-9Z" fill="#E0A020"/><path d="M36 64h28l-6 46H26Z" fill="#3A4654"/><path d="M22 104h42v14H22z" fill="#E0A020"/><path d="M88 42h12v16H88z" fill="#3A4654"/><path d="M100 46l22 4-22 4Z" fill="#8894A2" stroke="#8894A2" stroke-width="3"/><path d="M64 70c8 0 10 4 8 12" stroke="#8894A2" stroke-width="6" fill="none"/><path d="M18 44h22M18 54h22" stroke="#B97E12" stroke-width="4" stroke-linecap="round"/>',
+    'drill-bits': ''.join(f'<path d="M{x} 112V{y+22}h12v{90-y}Z" fill="#6B7785"/><path d="M{x} {y+26}l6-24 6 24Z" fill="#8894A2"/>' + ''.join(f'<path d="M{x} {q+8}l12-8" stroke="#DCE3EA" stroke-width="4"/>' for q in range(y + 30, 84, 12)) for x, y in ((20, 46), (44, 30), (68, 16), (94, 4))) + '<rect x="10" y="98" width="106" height="20" rx="5" fill="#B8392E"/>',
+    'pliers': '<path d="M58 58C40 46 44 20 58 8c6 12 6 24 8 36Zm12 0c18-12 14-38 0-50-6 12-6 24-8 36Z" fill="#8894A2"/><path d="M56 56c14 14 30 30 30 62M72 56C58 70 42 86 42 118" stroke="#B8392E" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="64" cy="56" r="9" fill="#C9D0D8" stroke="#6B7785" stroke-width="4"/>',
+    'level': '<rect x="6" y="44" width="116" height="40" rx="6" fill="#E0A020"/><rect x="44" y="52" width="40" height="18" rx="9" fill="#CDEB8B" stroke="#6E8F2A" stroke-width="3"/><path d="M57 52v18M71 52v18" stroke="#4F6A1C" stroke-width="3"/><ellipse cx="64" cy="61" rx="5" ry="4" fill="#fff"/><circle cx="22" cy="64" r="8" fill="#FFF3D0"/><circle cx="106" cy="64" r="8" fill="#FFF3D0"/>',
+    'utility-knife': '<path d="M10 92l70-54 16 20-70 54c-6 4-12 2-16-4s-4-12 0-16Z" fill="#D0542E"/><path d="M80 38l34-22 4 6-22 36Z" fill="#C9D0D8"/><path d="M90 32l12 16M100 25l9 12" stroke="#8894A2" stroke-width="3"/><path d="M34 84l24-18" stroke="#3A4654" stroke-width="8" stroke-linecap="round"/>',
+    'duct-tape': '<circle cx="58" cy="60" r="48" fill="#8894A2"/><circle cx="58" cy="60" r="36" fill="#A9B3BF"/><circle cx="58" cy="60" r="25" fill="#D9A66A"/><circle cx="58" cy="60" r="19" fill="#fff"/><path d="M58 92h62v20H62Z" fill="#8894A2"/><path d="M120 92l-6 5 6 5-6 5 6 5" stroke="#6B7785" stroke-width="3" fill="none"/>',
+    'silicone': '<path d="M58 6h12l5 34H53Z" fill="#E8ECF1" stroke="#B4BCC7" stroke-width="3"/><path d="M40 40h48v74c0 4-4 6-8 6H48c-4 0-8-2-8-6Z" fill="#F3F6F9" stroke="#B4BCC7" stroke-width="3"/><path d="M40 58h48v36H40z" fill="#2C6FA8"/><path d="M52 70h24M52 82h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    'paint-roller': '<rect x="10" y="14" width="84" height="32" rx="8" fill="#3E8E5A"/><path d="M16 24h72" stroke="#7CC296" stroke-width="6" stroke-linecap="round"/><path d="M94 30h16v28H62v18" stroke="#6B7785" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M52 76h20v40c0 6-20 6-20 0Z" fill="#D0542E"/>',
+    'rake': '<path d="M64 50V4" stroke="#A56B34" stroke-width="10" stroke-linecap="round"/><path d="M64 48v22M22 72h84" stroke="#3E7A4A" stroke-width="10" stroke-linecap="round"/>' + ''.join(f'<path d="M{x} 72v34c0 6 4 10 8 10" stroke="#3E7A4A" stroke-width="7" fill="none" stroke-linecap="round"/>' for x in (22, 43, 64, 85, 106)),
+    'hose': '<g fill="none" stroke-linecap="round"><circle cx="56" cy="72" r="40" stroke="#3E8E5A" stroke-width="15"/><circle cx="56" cy="72" r="20" stroke="#5FB07C" stroke-width="13"/><path d="M92 52C98 30 84 22 96 14" stroke="#3E8E5A" stroke-width="13"/></g><path d="M88 4l20 4-4 20-18-6Z" fill="#E0A020"/><path d="M112 14l10 6M110 24l6 8" stroke="#4EA6DC" stroke-width="5" stroke-linecap="round"/>',
+    'secateurs': '<path d="M60 60C50 36 62 12 82 6c8 24 0 44-14 56Z" fill="#C9D0D8"/><path d="M66 62C74 46 92 38 104 42c-4 14-20 24-34 26Z" fill="#8894A2"/><path d="M62 62C44 74 30 92 24 116M66 64c-2 20-2 36 6 54" stroke="#B8392E" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="64" cy="62" r="7" fill="#3A4654"/>',
+    'lawn-mower': '<path d="M20 76L8 20h22" stroke="#3A4654" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 72h76c14 0 26 8 28 24H14Z" fill="#B8392E"/><path d="M46 50h34v22H46z" fill="#3A4654"/><path d="M52 42h22v8H52z" fill="#8894A2"/><circle cx="30" cy="98" r="17" fill="#3A4654"/><circle cx="30" cy="98" r="7" fill="#C9D0D8"/><circle cx="98" cy="100" r="15" fill="#3A4654"/><circle cx="98" cy="100" r="6" fill="#C9D0D8"/><path d="M6 118h116" stroke="#4F9A3A" stroke-width="8" stroke-linecap="round"/>',
+    'charcoal': bag('#5A4436', '#B8392E', '<path d="M50 84l8-14 14 2 8 12-10 8H56Z" fill="#2B2B30"/><path d="M58 76l8-10 6 10Z" fill="#E9A23B"/>'),
+    'fertiliser': bag('#4F9A3A', '#2F6A26', '<path d="M64 94V72" stroke="#4F9A3A" stroke-width="6" stroke-linecap="round"/>' + '<path d="M64 76c-14 2-18-8-18-14 12-2 18 4 18 14Zm0-4c12 0 16-8 16-14-10 0-16 4-16 14Z" fill="#6FBE4E"/>'),
+    'grass-seed': bag('#D9C48A', '#4F9A3A', '<path d="M46 92c2-12 0-18-4-24M58 92c2-16 0-26-2-32M70 92c-2-16 2-24 6-30M82 92c-2-10 2-16 6-20M44 92h42" stroke="#4F9A3A" stroke-width="5" fill="none" stroke-linecap="round"/>'),
+    'belt': '<path d="M10 46c0-8 8-12 54-12s54 4 54 12v34c0 8-8 12-54 12S10 88 10 80Z" fill="#7A4A22"/><path d="M14 50c6-6 94-6 100 0" stroke="#A56B34" stroke-width="5" fill="none"/><rect x="38" y="28" width="46" height="70" rx="9" fill="none" stroke="#E0B030" stroke-width="10"/><path d="M58 63h34" stroke="#E0B030" stroke-width="8" stroke-linecap="round"/><circle cx="102" cy="63" r="3.500" fill="#3F2610"/>',
+    'suit': '<path d="M34 14L12 30 6 104l18 4 4-44v56h72V64l4 44 18-4-6-74-22-16-30 10Z" fill="#35455C"/><path d="M48 14h32L64 74Z" fill="#fff"/><path d="M60 24h8l6 30-10 14-10-14Z" fill="#B8392E"/><path d="M48 12L32 40l14 4-4 8 22 30 22-30-4-8 14-4-16-28-16 62Z" fill="#26344A"/><circle cx="64" cy="96" r="3.500" fill="#C9D0D8"/>',
+    'jacket': '<path d="M36 16L12 32 6 102l18 4 4-40v52h72V66l4 40 18-4-6-70-24-16c-8 10-48 10-56 0Z" fill="#3F7FBF"/><path d="M36 16c8 12 48 12 56 0l6 12c-14 14-54 14-68 0Z" fill="#2E5F93"/><path d="M64 34v84" stroke="#DCE8F3" stroke-width="5" stroke-dasharray="6 4"/><path d="M38 78l14 4M90 78l-14 4" stroke="#2E5F93" stroke-width="6" stroke-linecap="round"/>',
+    'slippers': ''.join(f'<g transform="translate({x} 0)"><path d="M6 62C4 20 22 8 32 8s26 12 24 54c0 30-2 58-25 58S8 92 6 62Z" fill="#D9A66A"/><path d="M4 62C2 18 20 6 31 6s29 12 27 56c-14 10-40 10-54 0Z" fill="#7B5EA7"/><path d="M12 62c12 7 26 7 38 0" stroke="#F3EEE2" stroke-width="7" fill="none" stroke-linecap="round"/></g>' for x in (0, 64)),
+    'syrup': '<path d="M48 8h32v20H48z" fill="#F3F6F9" stroke="#B4BCC7" stroke-width="3"/><path d="M50 28h28v8c0 6 14 8 14 22v54c0 5-4 8-8 8H44c-4 0-8-3-8-8V58c0-14 14-16 14-22Z" fill="#8C3F1E"/><path d="M36 64h56v36H36z" fill="#FFF8EA"/><path d="M64 70v24M52 82h24" stroke="#B8392E" stroke-width="7" stroke-linecap="round"/>',
+    'nose-spray': '<path d="M56 6h16l4 34H52Z" fill="#F3F6F9" stroke="#B4BCC7" stroke-width="3"/><path d="M36 40h56v12H36z" fill="#3F7FBF"/><path d="M42 52h44v60c0 5-3 8-8 8H50c-5 0-8-3-8-8Z" fill="#DCEBF7"/><path d="M64 70c10 12 10 24 0 24s-10-12 0-24Z" fill="#3F7FBF"/><path d="M84 14l14-6M86 24h16" stroke="#8EC5E8" stroke-width="5" stroke-linecap="round"/>',
+    'eye-drops': '<path d="M52 8h24l4 26H48Z" fill="#3F7FBF"/><path d="M42 34h44v58c0 6-4 10-10 10H52c-6 0-10-4-10-10Z" fill="#F3F6F9" stroke="#B4BCC7" stroke-width="3"/><path d="M46 62c12-14 24-14 36 0-12 14-24 14-36 0Z" fill="#fff" stroke="#2E5F93" stroke-width="4"/><circle cx="64" cy="62" r="6" fill="#2E5F93"/><path d="M64 106c7 8 6 16 0 16s-7-8 0-16Z" fill="#4EA6DC"/>',
+    'lozenges': ''.join(f'<rect x="{x}" y="{y}" width="34" height="34" rx="10" fill="{c}"/><path d="M{x+10} {y+12}c4-4 8-4 12-2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>' for x, y, c in ((16, 22, '#E9A23B'), (62, 14, '#D0542E'), (38, 62, '#6FBE4E'), (84, 60, '#E9A23B'))),
+    'prescription': '<path d="M26 8h62l16 16v96H26Z" fill="#fff" stroke="#B4BCC7" stroke-width="4"/><path d="M88 8v16h16Z" fill="#D9DEE6"/><path d="M44 30v26M33 43h22" stroke="#3E8E5A" stroke-width="9" stroke-linecap="round"/><path d="M40 72h50M40 86h50M40 100h30" stroke="#8894A2" stroke-width="6" stroke-linecap="round"/>',
+    'sachet': '<path d="M28 12h72v104H28z" fill="#4EA6DC"/><path d="M28 12h72v12H28zM28 104h72v12H28z" fill="#2E7FB4"/><circle cx="64" cy="64" r="24" fill="#fff"/><path d="M64 46c14 16 12 32 0 32s-14-16 0-32Z" fill="#4EA6DC"/>',
+    'string-cheese': ''.join(f'<path d="M{x} 22c-10 24 10 40 0 86" stroke="{c}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M{x+3} 28c-8 24 10 38 2 72" stroke="#D8D0B8" stroke-width="3" fill="none"/>' for x, c in ((32, '#FBF3D6'), (52, '#F6EBC6'), (74, '#FBF3D6'), (96, '#F6EBC6'))) + '<path d="M16 58c30 12 66 12 96 0" stroke="#B8392E" stroke-width="9" fill="none" stroke-linecap="round"/>',
+    'braided-cheese': ''.join(f'<path d="M36 {y}c30 4 50 14 54 26" stroke="#FBF3D6" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M92 {y}c-30 4-50 14-54 26" stroke="#F1E5BD" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M46 {y+6}c14 4 26 8 34 16" stroke="#D3C393" stroke-width="3" fill="none"/>' for y in (18, 44, 70)) + '<path d="M50 108l14-8 14 8" stroke="#FBF3D6" stroke-width="12" fill="none" stroke-linecap="round"/>',
+    'parmigiano': '<path d="M8 62L92 22c18 8 28 24 28 40v34c0 4-4 6-8 6H14c-4 0-6-2-6-6Z" fill="#F0CF7A"/><path d="M8 62h112v34c0 4-4 6-8 6H14c-4 0-6-2-6-6Z" fill="#F7E2A4"/><path d="M92 22c18 8 28 24 28 40v34c0 4-4 6-8 6h-8V62c0-16-4-30-12-40Z" fill="#B9802E"/><path d="M26 76l10 4M52 84l12-4M74 74l10 6M34 92l8-2M66 94l10-2" stroke="#D9B558" stroke-width="4" stroke-linecap="round"/>',
+    'squash-racket': '<ellipse cx="50" cy="42" rx="34" ry="38" fill="#EAF3FA" stroke="#2E5F93" stroke-width="8" transform="rotate(-30 50 42)"/><path d="M28 28l42 34M22 44l36 30M40 16l36 32M64 14L30 66M78 30L48 76M46 12L22 46" stroke="#9DB6CC" stroke-width="2.500"/><path d="M72 72l34 40" stroke="#3A4654" stroke-width="12" stroke-linecap="round"/><circle cx="104" cy="34" r="10" fill="#26344A"/>',
+    'padel-racket': '<path d="M14 42C14 18 32 6 52 6s38 14 38 38c0 18-12 30-22 36H40C28 74 14 62 14 42Z" fill="#2E7FB4"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="#CDE6F5"/>' for x, y in ((38, 26), (52, 22), (66, 26), (32, 42), (46, 40), (60, 40), (74, 42), (40, 56), (54, 56), (68, 56))) + '<path d="M40 80h28l-6 14v24H46V94Z" fill="#3A4654"/><circle cx="102" cy="88" r="17" fill="#CFE04A"/><path d="M90 78c8 6 10 14 6 24" stroke="#fff" stroke-width="3" fill="none"/>',
+    'scouts-tent': '<path d="M64 18L8 108h112Z" fill="#3E7A4A"/><path d="M64 40l26 68H38Z" fill="#F3E3B4"/><path d="M64 40v68" stroke="#B98A48" stroke-width="4"/><path d="M64 18V6l18 6-18 6" fill="#B8392E" stroke="#7A4A22" stroke-width="3"/>',
+})
+maps("""glass-of-milk:Milk and eggs
+cheese-wedge:Blue cheese,Grated cheese,Cheese slices
+white-cheese:Baladi cheese,Areesh,Jibneh arabieh,Goat’s cheese
+string-cheese:String cheese
+braided-cheese:Majdouleh
+parmigiano:Parmigiano Reggiano
+seedling:Garden
+drill:Drill
+drill-bits:Drill bits
+pliers:Pliers
+carpentry-saw:Saw
+glue:Glue,Filler
+duct-tape:Duct tape,Masking tape
+paintbrush:Paintbrush
+paint-roller:Paint roller
+level:Spirit level
+utility-knife:Utility knife,Chisel
+silicone:Silicone
+ladder:Ladder
+gloves:Work gloves,Garden gloves
+locked:Padlock
+toolbox:Toolbox
+flashlight:Torch
+wrench:Allen keys
+potted-plant:Plants
+fertiliser:Fertiliser
+hose:Hose,Sprinkler
+rake:Rake
+shovel:Spade
+secateurs:Secateurs,Hedge trimmer
+charcoal:Barbecue charcoal
+spray:Weed killer,Insect spray
+grass-seed:Grass seed
+lawn-mower:Lawn mower
+wood:Firewood
+tulip:Bulbs
+bucket:Watering can
+belt:Belt
+jeans:Jeans
+shorts:Shorts
+jacket:Jacket,Vest,Raincoat
+suit:Suit
+necktie:Tie
+womans-clothes:Blouse
+running-shoe:Trainers
+billed-cap:Cap
+thong-sandal:Sandals
+hiking-boot:Boots
+slippers:Slippers
+umbrella:Umbrella
+pill:Pain and fever relief,Allergy tablets,Travel sickness tablets
+syrup:Cough syrup,Children’s fever syrup
+sachet:Cold and flu medicine,Rehydration salts
+lozenges:Throat lozenges,Stomach remedy
+nose-spray:Nose spray,Saline
+prescription:Prescription to collect
+eye-drops:Eye drops,Ear drops,Contact lens solution
+tube-cream:Antiseptic,Burn cream,Insect bite cream
+bathtub:Hot water bottle
+face-with-medical-mask:Face masks
+sandwich:Deli
+basket:Farmers’ market
+lollipop:Sweet shop
+mixed-nuts:Nut and coffee roaster
+broom:Household shop
+potted-plant:Garden centre
+mans-shoe:Shoe shop,Shoe repair
+books:Bookshop
+teddy-bear:Toy shop
+bouquet:Florist
+television:Electronics shop
+couch-and-lamp:Furniture shop
+trophy:Sports shop
+candle:Church shop
+receipt:Tax office
+shield:Insurance
+balance-scale:Lawyer
+classical-building:Embassy,Museum
+handshake:Services
+necktie:Dry cleaner
+thread:Tailor
+mobile-phone:Phone shop
+package:Parcel point
+recycling-symbol:Recycling
+paw-prints:Vet
+automobile:Car and travel
+fuel-pump:Petrol station
+wrench:Garage
+sponge:Car wash
+p-button:Parking
+airplane:Airport
+train:Train station
+bus:Bus station
+teddy-bear:Children’s doctor
+eye:Eye doctor
+ambulance:Emergency
+microscope:Laboratory
+person-lifting-weights:Physiotherapist,Gym
+writing-hand:Tutor
+scouts-tent:Scouts
+trophy:Sports
+tennis:Tennis
+basketball:Basketball
+martial-arts-uniform:Karate,Judo,Taekwondo,Martial arts
+person-cartwheeling:Gymnastics
+ballet-shoes:Dance
+running-shoe:Running
+squash-racket:Squash
+padel-racket:Padel
+ping-pong:Table tennis
+volleyball:Volleyball
+person-playing-handball:Handball
+sports-medal:Athletics
+bicycle:Cycling
+horse-face:Horse riding
+person-climbing:Climbing
+diving-mask:Scuba diving
+person-rowing-boat:Rowing
+sailboat:Sailing
+fishing-pole:Fishing
+hiking-boot:Hiking
+skis:Skiing
+ice-skate:Skating
+chess-pawn:Chess club
+balloon:Birthday party
+hot-beverage:Café
+beach-with-umbrella:Beach
+swimming:Pool
+cinema:Cinema
+lion:Zoo
+hotel:Hotel""")
 
 
 def png(body, size):
@@ -361,7 +525,7 @@ def fill(i):
 
 
 src = open('lib/lists.dart').read()
-names = {n for n in re.findall(r"'((?:[^'\\]|\\.)*)'", src.split('/// Found by typing')[0]) if n not in {g for g, _, _ in re.findall(r"\('(\w+)', '([^']+)', (\[)", src)}} | {'Birthday', 'Name day', 'Christmas', 'Other'}
+names = {n for n in re.findall(r"'((?:[^'\\]|\\.)*)'", re.sub(r'const (nowCalled|flags) = \{.*?\};', '', src, flags=re.S).split('/// Found by typing')[0]) if n not in {g for g, _, _ in re.findall(r"\('(\w+)', '([^']+)', (\[)", src)}} | {'Birthday', 'Name day', 'Christmas', 'Other'}
 missing = sorted(names - set(MAP) - {'Chicken and poultry'})
 assert not missing, missing
 used = sorted(set(MAP.values()))
@@ -372,6 +536,10 @@ for f in os.listdir(OUT):
     if f.endswith('.png'): os.remove(os.path.join(OUT, f))
 for u in used:
     (fill(png(DRAWN[u], 288)) if u in DRAWN else png(NOTO[u]['body'], 96)).quantize(96, method=Image.Quantize.FASTOCTREE).save(f'{OUT}/{u}.png', optimize=True)
+FLAGS = os.path.join(sys.argv[2], 'flags', '4x3')
+os.makedirs('assets/flags', exist_ok=True)
+for c in sorted(set(re.findall(r"'[^']+': '([a-z]{2})'", src[src.index('const flags'):src.index('/// All other places')]))):
+    subprocess.run(['rsvg-convert', '-w', '72', '-o', f'assets/flags/{c}.png', f'{FLAGS}/{c}.svg'], check=True)
 q = lambda s: "'" + s.replace("'", "\\'") + "'"
 open('lib/pics.dart', 'w').write('// Made by tool/pics.py. Name of a ready-made thing: its picture in assets/pics.\nconst pictures = {\n' + ''.join(f'  {q(k)}: {q(v)},\n' for k, v in MAP.items()) + '};\n')
 print(len(used), 'pictures,', sum(os.path.getsize(f'{OUT}/{u}.png') for u in used) // 1024, 'kB')

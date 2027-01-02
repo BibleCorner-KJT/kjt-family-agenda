@@ -358,7 +358,7 @@ PBlock _buyBlock(DateTime d) => PBlock(tr('Shopping'), [
       for (final s in [...fam.shops, null])
         if (fam.left(d, shop: s?.id ?? '') case final l when l.isNotEmpty) ...[
           PRow(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), bold: true),
-          for (final i in l) PRow(_about(label(i), [i.s('qty'), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true),
+          for (final i in l) PRow(_about(label(i), [i.s('qty'), fam.nameOf(i.s('who')), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true),
         ],
     ]);
 
@@ -466,7 +466,7 @@ Sheet monthSheet(DateTime d) => Sheet(monthName(d), '', cross: fam.christian, mo
 Sheet shopSheet(DateTime d) => Sheet(tr('Shopping list'), longDay(d), lines: 8, blocks: [
       for (final s in [...fam.shops, null])
         if (fam.left(d, shop: s?.id ?? '') case final l when l.isNotEmpty)
-          PBlock(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), [for (final i in l) PRow(_about(label(i), [i.s('qty'), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true)]),
+          PBlock(s == null ? tr('Any shop') : _about(label(s), [fam.nameOf(s.s('who'))]), [for (final i in l) PRow(_about(label(i), [i.s('qty'), fam.nameOf(i.s('who')), if (i.s('why').isNotEmpty) tr('for {0}', [i.s('why')])]), box: true)]),
     ]);
 
 Sheet homeSheet(DateTime d) => Sheet(tr('To fix or do at home'), longDay(d), lines: 10, wide: [

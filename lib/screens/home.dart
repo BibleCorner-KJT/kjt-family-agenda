@@ -24,17 +24,17 @@ class HomePage extends Screen {
     final got = [for (final (_, l) in lists) for (final i in l) if (i.b('cart')) i];
     final l = fam.needs(), late = [for (final n in l) if (n.s('due').isNotEmpty && n.s('due').compareTo(today) <= 0) n], rest = [for (final n in l) if (!late.contains(n)) n];
     final done = fam.needs(done: true).where((n) => n.s('when').compareTo(dayKey(plus(now, -60))) > 0).toList()..sort((a, b) => b.s('when').compareTo(a.s('when')));
-    return Page1(tr('Home'), actions: [BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'shop'))), BarIcon(Icons.place_outlined, tr('Places'), () => open(context, const Places())), const WhoDot()],
+    final places = fam.places;
+    return Page1(tr('Home'), add: (tr('Add'), () => addAnything(context)), actions: [BarIcon(Icons.print_outlined, tr('Print'), () => open(context, const PaperPage(what: 'shop'))), const WhoDot()],
         bottom: got.isEmpty ? null : Big(tr('Finished: {0}', [got.length]), () => say(tr('Finished!'), undo: fam.finishShopping(got, now)), height: 62), [
       const SyncLine(),
       if (late.isNotEmpty) ...[Head(tr('Due today or earlier'), pic: pic('Hardware shop')), Few(2, [for (final n in late) Rows([NeedLine(n)])], (n) => tr('{0} more', [n]))],
       Head(tr('To buy'), pic: pic('Groceries'), more: tr('See all'), tap: () => open(context, const AddGoods())),
       const QuickAdd(),
       if (lists.isEmpty) Empty(tr('Nothing to buy.')),
-      if (fam.shops.isEmpty) Rows([Line(tr('Add your shops'), sub: tr('Then every shop has its own list.'), lead: Icon(Icons.add_business_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => editPlace(context))]),
       for (final (s, l) in lists)
         Rows([
-          Line(s == null ? tr('Any shop') : label(s), lead: s == null ? pic('Another shop') : placePic(s), right: '${l.where((i) => !i.b('cart')).length}', end: Icon(Icons.chevron_right, color: soft), tap: () => open(context, ShopPage(s?.id ?? ''))),
+          Line(s == null ? tr('Any shop') : label(s), lead: s == null ? pic('Another shop') : placePic(s), right: '${l.where((i) => !i.b('cart')).length}', end: s == null ? Icon(Icons.chevron_right, color: soft) : shopWho(s), tap: () => open(context, ShopPage(s?.id ?? ''))),
           for (final i in l.take(l.length > 7 ? 5 : 7)) GoodLine(i),
           if (l.length > 7) Line(tr('{0} more', [l.length - 5]), lead: Icon(Icons.more_horiz, color: brand), tap: () => open(context, ShopPage(s?.id ?? ''))),
         ]),
@@ -45,6 +45,15 @@ class HomePage extends Screen {
         ], (_) => tr('Comes back by itself: {0}', [asleep.length])),
       const SizedBox(height: 10),
       for (final (k, a) in asks) AskCard(k, a),
+      Head(tr('Shops and places'), pic: pic('Another shop'), more: places.length > 6 ? tr('See all') : null, tap: () => open(context, const Places())),
+      if (places.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(tr('Save each shop or place once. Then every shop has its own list, and a tap is enough to plan a place.'), style: TextStyle(color: soft))),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final p in places.take(6)) PlaceChip.of(p, () => open(context, PlacePage(p.id)), color: card),
+          PlaceChip(Icon(Icons.add, color: brand, size: 28), tr('New shop or place'), () => editPlace(context), color: card),
+        ]),
+      ),
       Head(tr('To fix or do'), pic: pic('Hardware shop'), more: tr('Add'), tap: () => editNeed(context)),
       if (l.isEmpty) Empty(tr('All is well at home.')),
       if (late.isNotEmpty && rest.isEmpty) Empty(tr('Nothing more; what is due stands on top.')),
@@ -79,7 +88,7 @@ class NeedLine extends StatelessWidget {
           final s = fam.finishNeed(n, now);
           say(n.s('rep').isEmpty ? tr('Finished!') : tr('Finished! Next time: {0}', [nearDay(readDay(n.s('due')) ?? now, now)]), undo: s);
         }),
-        end: Icon(Icons.chevron_right, color: soft),
+        end: WhoTap([n.s('who')], (w) => fam.step(() => fam.put(fam.mainId, 'need', {'who': w.firstOrNull ?? ''}, id: n.id))),
         tap: () => editNeed(context, n: n));
   }
 }
@@ -100,7 +109,7 @@ Future<void> editNeed(BuildContext context, {Item? n, DateTime? day}) {
     final buy = fam.main.items[n?.s('buy') ?? ''], listed = buy != null && !buy.gone, ok = title.text.trim().isNotEmpty;
     return [
       TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: tr('What?')), onChanged: (_) => set(() {})),
-      if (n == null && title.text.isEmpty) ...[const SizedBox(height: 10), Pick([for (final h in homeNeeds) (h, tr(h))], (_) => false, (h) => set(() {
+      if (n == null && title.text.isEmpty) ...[const SizedBox(height: 10), PickFew([for (final h in homeNeeds) (h, tr(h))], (_) => false, (h) => set(() {
             title.text = tr(h);
             type = const {'Tap drips', 'Light does not work', 'Change a light bulb'}.contains(h) ? 'broken' : 'due';
           }), pics: true)],
@@ -113,10 +122,7 @@ Future<void> editNeed(BuildContext context, {Item? n, DateTime? day}) {
         if (d != null) set(() => due = dayOf(d));
       }, icon: Icons.calendar_today_outlined),
       if (due != null) ...[const SizedBox(height: 6), Pick([for (final r in ['', 'week', 'month', 'year']) (r, tr(repeatName(r)))], (r) => r == rep, (r) => set(() => rep = r))],
-      if (fam.people.length > 1) ...[
-        Head(tr('Who does it?')),
-        Pick([('', tr('Not decided')), for (final p in fam.people) (p.id, p.s('name'))], (p) => p == who, (p) => set(() => who = p)),
-      ],
+      ...whoDoes(who, (p) => set(() => who = p)),
       const SizedBox(height: 12),
       Big.green(tr('Save'), !ok ? null : () {
         fam.step(() => fam.put(fam.mainId, 'need', fields(), id: n?.id));

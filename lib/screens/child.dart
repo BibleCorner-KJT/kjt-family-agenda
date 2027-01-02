@@ -10,7 +10,7 @@ import '../names.dart';
 import '../words.dart';
 import 'settings.dart';
 import 'kids.dart';
-import 'today.dart' show Prayers, UpdateLine, open;
+import 'today.dart' show Prayers, open;
 import 'who.dart';
 
 /// From the parents' side to the simple child screen. Without a PIN nobody could be kept out, so it is asked first.
@@ -153,6 +153,7 @@ class ChildHome extends Screen {
         for (final h in work)
           job(h, h.s('title'), [
             if (!h.b('done') && readDay(h.s('due')) != null) tr('Due: {0}', [nearDay(readDay(h.s('due'))!, now)]),
+            if (!h.b('done') && h.s('help').isNotEmpty) tr('{0} helps', [h.s('help')]),
             if (h.s('praise').isNotEmpty) h.s('from').isEmpty ? '“${h.s('praise')}”' : tr('“{0}”, from {1}', [h.s('praise'), h.s('from')]),
           ].join('\n'), h.b('done'), () => fam.put(box.id, 'homework', {'done': !h.b('done')}, id: h.id),
               end: fam.hasStar(box, h) ? Icon(Icons.star_rounded, color: gold, size: 32, semanticLabel: tr('1 star')) : h.s('by') == 'child' && !h.b('done') ? IconButton(icon: Icon(Icons.edit_outlined, color: soft), tooltip: tr('Change'), onPressed: () => editHomework(context, box, h: h, byChild: true)) : null),
@@ -179,7 +180,6 @@ class ChildHome extends Screen {
       const SizedBox(width: 12),
       Expanded(child: Big.green(tr('Add homework'), () => editHomework(context, box, byChild: true), height: 72, most: 1.05)),
     ]), [
-      const UpdateLine(),
       if (church != null && church.name.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 4),

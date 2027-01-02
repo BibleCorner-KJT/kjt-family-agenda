@@ -198,7 +198,9 @@ void main() {
         expect(fam.toBuy(clock(), shop: fam.shops[2].id).where((i) => i.s('title') == 'Chicken wings').length, 1);
       }));
   testWidgets('a place to go', (t) => shot(t, 'event', after: () async {
-        await t.tap(find.text('+ Event').first);
+        await t.tap(find.byTooltip('Add').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Appointment or outing'));
         await t.pumpAndSettle();
         await t.tap(find.text('See all').last);
         await t.pumpAndSettle();
@@ -312,6 +314,7 @@ void main() {
     expect(find.text('From far away'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.widgetWithText(NeedLine, 'Kitchen tap drips'), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.widgetWithText(NeedLine, 'Kitchen tap drips'));
     await t.pumpAndSettle();
     await t.tap(find.descendant(of: find.widgetWithText(NeedLine, 'Kitchen tap drips'), matching: find.byType(Tick)));
@@ -490,7 +493,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DayCard), findsNWidgets(7));
     expect(find.text('Swimming'), findsOneWidget);
-    expect(find.text('Places to go today'), findsNothing);
+    expect(find.text('Appointments and places'), findsNothing);
     await t.tap(find.text('Today').first);
     await t.pumpAndSettle();
     await t.tap(find.text('My things'));
@@ -654,6 +657,47 @@ void main() {
     expect(find.text('Sepia'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
+  testWidgets('favourite list and a new version', (t) => shot(t, 'favs', after: () async {
+        updater.ready('9.9.9');
+        addTearDown(() => updater.ready(''));
+        fam.put(fam.mainId, 'fav', {'title': 'Barbecue', 'goods': ['2\tBurgers', '\tHalloumi', '\tBarbecue charcoal']});
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AddGoods()));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Barbecue'));
+        await t.pumpAndSettle();
+        expect(fam.onList('Halloumi'), isNotNull);
+        await t.enterText(find.byType(TextField).last, 'tea, sugar, 2 rice');
+        await t.testTextInput.receiveAction(TextInputAction.next);
+        await t.pumpAndSettle();
+        expect(fam.onList('Rice')!.s('qty'), '2');
+        await t.tap(find.text('Cheese'));
+      }));
+  testWidgets('one tap says who does it', (t) async {
+    t.view.physicalSize = const Size(800, 4200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.runAsync(() async => fam = await sample());
+    await t.pumpWidget(const FamilyAgenda());
+    await t.pumpAndSettle();
+    final tap = find.byWidgetPredicate((w) => w is WhoTap && !w.everyone).first, had = t.widget<WhoTap>(tap).who;
+    await t.tap(tap);
+    await t.pumpAndSettle();
+    await t.tap(find.text(had.contains(fam.people[1].id) ? 'Mum' : 'Dad').last);
+    await t.pumpAndSettle();
+    expect(t.widget<WhoTap>(tap).who, isNot(had));
+  });
+  testWidgets('settings on top', (t) => shot(t, 'settings-top', after: () async {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Settings()));
+        await t.pumpAndSettle();
+        expect(find.text('Check now'), findsOneWidget);
+      }));
+  testWidgets('all places', (t) => shot(t, 'all-places', size: const Size(390, 2600), after: () async {
+        await t.tap(find.byTooltip('Add').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Appointment or outing'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('See all').last);
+      }));
   testWidgets('a child sees when a new version is ready', (t) async {
     await t.runAsync(() async => fam = await sample());
     fam.kidNow = fam.kids.first.id;
@@ -661,7 +705,7 @@ void main() {
     updater.ready('9.9.9');
     await t.pumpWidget(const FamilyAgenda());
     await t.pumpAndSettle();
-    expect(find.text('A new version is ready'), findsOneWidget);
+    expect(find.text('New version 9.9.9'), findsWidgets);
     updater.ready('');
     await t.pumpWidget(const SizedBox());
   });
@@ -673,7 +717,7 @@ void main() {
     await t.runAsync(() async => fam = await sample());
     await t.pumpWidget(const FamilyAgenda());
     await t.pumpAndSettle();
-    expect(find.text('Places to go today'), findsOneWidget);
+    expect(find.text('Appointments and places'), findsOneWidget);
     expect(find.text('To buy'), findsNothing);
     Finder tick(String n) => find.byWidgetPredicate((w) => w is Tick && w.name == n);
     await t.tap(tick('Bank').first);

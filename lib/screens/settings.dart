@@ -7,6 +7,7 @@ import '../data.dart';
 import '../day.dart';
 import '../device.dart';
 import '../family.dart';
+import '../lists.dart' show goods;
 import '../look.dart';
 import '../remind.dart';
 import '../themes.dart';
@@ -16,7 +17,7 @@ import 'child.dart';
 import 'paper.dart';
 import 'phones.dart';
 import 'start.dart' show askCode, fileWhy, parents;
-import 'today.dart' show open;
+import 'today.dart' show VersionLine, open;
 
 String stateText() => switch (fam.state) {
       SyncState.off => tr('Only on this device'),
@@ -40,6 +41,7 @@ class Settings extends Screen {
   Widget view(BuildContext context) {
     Widget toggle(String t, String sub, bool on, void Function(bool) f) => Line(t, sub: sub, end: Switch(value: on, onChanged: f, activeTrackColor: brand), tap: () => f(!on));
     return Page1(tr('Settings'), wheel: false, [
+      const VersionLine(),
       if (fam.parent) ...[
         Head(tr('Family'), more: tr('Add'), tap: () => editPerson(context)),
         Rows([for (final p in fam.people) Line(p.s('name'), lead: Dot.of(p), sub: personKind(p), end: Icon(Icons.chevron_right, color: soft), tap: () => editPerson(context, p: p))]),
@@ -59,6 +61,10 @@ class Settings extends Screen {
           toggle(tr('Christian mode'), tr('Feasts, fasts, name days and prayers'), fam.christian, (v) => fam.saveSettings({'christian': v})),
           if (fam.christian) toggle(tr('Old calendar'), tr('Christmas on 7 January'), fam.oldCalendar, (v) => fam.saveSettings({'calendar': v ? 'old' : 'new'})),
         ]),
+      ],
+      if (fam.parent) ...[
+        Head(tr('Shopping')),
+        Rows([Line(tr('What we never buy'), sub: fam.hidden.isEmpty ? tr('For example Baby or Pets. These groups are then not shown.') : fam.hidden.map(tr).join(', '), lead: Icon(Icons.visibility_off_outlined, color: brand), end: Icon(Icons.chevron_right, color: soft), tap: () => _never(context))]),
       ],
       if (languages.length > 1) ...[
         Head(tr('Language')),
@@ -166,6 +172,18 @@ class Settings extends Screen {
       final m = l.firstWhere((b) => b.id == main);
       say(tr('The file is good. In the family: {0}', [[for (final p in m.of('person')) p.s('name')].join(', ')]));
     }, fileWhy, yes: tr('Check'));
+  }
+
+  Future<void> _never(BuildContext context) {
+    final no = {...fam.hidden};
+    return sheet(context, tr('What we never buy'), foot: (c, _) => Big.green(tr('Save'), () {
+          fam.saveSettings({'hide': no.toList()});
+          Navigator.pop(c);
+        }), (c, set) => [
+          Text(tr('Tap what your family does not need. It can still be found by typing.'), style: TextStyle(color: soft)),
+          const SizedBox(height: 12),
+          Pick([for (final (g, _) in goods) (g, tr(g))], no.contains, (g) => set(() => no.contains(g) ? no.remove(g) : no.add(g)), pics: true),
+        ]);
   }
 
   Future<void> _school(BuildContext context) {

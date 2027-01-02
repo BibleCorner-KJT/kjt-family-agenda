@@ -5,6 +5,7 @@ import 'data.dart';
 import 'day.dart';
 import 'device.dart';
 import 'family.dart';
+import 'lists.dart' show flags;
 import 'names.dart';
 import 'pics.dart';
 import 'themes.dart';
@@ -244,6 +245,12 @@ Widget? pic(String title, {String? other, double size = 30}) {
 
 Widget? picOf(Item i, {String? other, double size = 30}) => pic(i.s('g').isEmpty ? i.s('title') : i.s('g'), other: other, size: size);
 
+/// The small flag of a food that clearly belongs to one country; null for all others.
+Widget? flagOf(String title) {
+  final c = flags[keyOf(title)];
+  return c == null ? null : ExcludeSemantics(child: ClipRRect(borderRadius: BorderRadius.circular(3), child: DecoratedBox(position: DecorationPosition.foreground, decoration: BoxDecoration(border: Border.all(color: const Color(0x33000000), width: .8), borderRadius: BorderRadius.circular(3)), child: Image.asset('assets/flags/$c.png', width: 20, height: 15, filterQuality: FilterQuality.medium))));
+}
+
 /// A screen that shows things of the family: it is drawn again whenever something changes, here or on another phone.
 abstract class Screen extends StatelessWidget {
   const Screen({super.key});
@@ -276,6 +283,9 @@ TextScaler capped(BuildContext c, double most) => TextScaler.linear((MediaQuery.
 
 /// A line on top of every page when something could not be saved; set by the app.
 Widget Function()? warning;
+
+/// Right under the bar of every page: that a new version is ready; set by the app.
+Widget Function()? onTop;
 
 /// What the settings wheel opens; set by the app.
 void Function(BuildContext)? openSettings;
@@ -320,6 +330,7 @@ class Page1 extends StatelessWidget {
             ),
           ),
         ),
+        if (onTop != null) onTop!(),
         Expanded(
           child: Stack(children: [
             SafeArea(
@@ -420,8 +431,10 @@ class Rows extends StatelessWidget {
       );
 }
 
+Widget _flagged(Widget? flag, Widget text) => flag == null ? text : Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: text), const SizedBox(width: 7), flag]);
+
 class Line extends StatelessWidget {
-  final Widget? lead, end, pic;
+  final Widget? lead, end, pic, flag;
   final String text, sub, right;
   final Color? rightColor;
   final bool struck;
@@ -429,7 +442,7 @@ class Line extends StatelessWidget {
   /// Belongs to the line above it.
   final bool under;
   final VoidCallback? tap;
-  const Line(this.text, {super.key, this.under = false, this.lead, this.end, this.pic, this.sub = '', this.right = '', this.rightColor, this.struck = false, this.tap});
+  const Line(this.text, {super.key, this.under = false, this.flag, this.lead, this.end, this.pic, this.sub = '', this.right = '', this.rightColor, this.struck = false, this.tap});
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: tap,
@@ -442,7 +455,7 @@ class Line extends StatelessWidget {
               // With very big letters the words need the room.
               if (pic != null && (lead == null || MediaQuery.textScalerOf(context).scale(10) < (MediaQuery.sizeOf(context).width < 360 ? 12.5 : 16))) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: pic),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(text, style: TextStyle(fontSize: 17, color: struck ? soft : ink, decoration: struck ? TextDecoration.lineThrough : null)),
+                _flagged(flag, Text(text, style: TextStyle(fontSize: 17, color: struck ? soft : ink, decoration: struck ? TextDecoration.lineThrough : null))),
                 if (sub.isNotEmpty) Text(sub, style: small),
               ])),
               if (right.isNotEmpty) Flexible(flex: 0, child: Padding(padding: const EdgeInsetsDirectional.only(start: 10), child: Text(right, style: TextStyle(fontWeight: FontWeight.w800, color: rightColor ?? ink)))),
@@ -584,13 +597,81 @@ class Pick<T> extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (pics) if (pic(n, size: 28) case final p?) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: p),
-                    Flexible(child: Text(n, style: TextStyle(fontWeight: FontWeight.w800, color: on(v) ? onBrand : ink))),
+                    Flexible(child: _flagged(pics ? flagOf(n) : null, Text(n, style: TextStyle(fontWeight: FontWeight.w800, color: on(v) ? onBrand : ink)))),
                   ]),
                 ),
               ),
             ),
           ),
       ]);
+}
+
+/// The first few buttons, and all of them with one tap. What is chosen is always there to see.
+class PickFew<T> extends StatefulWidget {
+  final List<(T, String)> all;
+  final bool Function(T) on;
+  final void Function(T) tap;
+  final bool pics;
+  final int show;
+  const PickFew(this.all, this.on, this.tap, {super.key, this.pics = false, this.show = 9});
+  @override
+  State<PickFew<T>> createState() => _PickFewState<T>();
+}
+
+class _PickFewState<T> extends State<PickFew<T>> {
+  bool open = false;
+  @override
+  Widget build(BuildContext context) {
+    final w = widget, few = !open && w.all.length > w.show + 2;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Pick<T>([for (final (i, e) in w.all.indexed) if (!few || i < w.show || w.on(e.$1)) e], w.on, w.tap, pics: w.pics),
+      if (few) SeeAll(w.all.length, () => setState(() => open = true)),
+    ]);
+  }
+}
+
+class SeeAll extends StatelessWidget {
+  final int n;
+  final VoidCallback tap;
+  const SeeAll(this.n, this.tap, {super.key});
+  @override
+  Widget build(BuildContext context) => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(onPressed: tap, child: Padding(padding: const EdgeInsets.all(8), child: Text(tr('See all {0}', [n]), style: TextStyle(color: brand, fontSize: 16, fontWeight: FontWeight.w800)))));
+}
+
+/// Who does it: a coloured circle on the thing itself. One tap shows the family, the next one chooses.
+class WhoTap extends StatelessWidget {
+  final List<String> who;
+
+  /// What nobody means: everyone, as for a plan, or not decided yet.
+  final bool everyone;
+  final void Function(List<String>) set;
+  const WhoTap(this.who, this.set, {super.key, this.everyone = false});
+  @override
+  Widget build(BuildContext context) {
+    final l = [for (final w in who) if (fam.person(w) case final p? when !p.gone) p];
+    if (fam.people.length < 2) return const SizedBox();
+    return Tooltip(
+      message: tr('Who does it?'),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () async {
+          final a = await sheet<String>(context, tr('Who does it?'), (c, _) => [
+                Rows([
+                  for (final p in fam.people) Line(p.s('name'), lead: Dot.of(p), end: who.contains(p.id) ? Icon(Icons.check_circle, color: brand) : null, tap: () => Navigator.pop(c, p.id)),
+                  Line(everyone ? tr('Everyone') : tr('Not decided'), lead: everyone ? Dot.of(null) : Icon(Icons.person_outline, size: 36, color: soft), end: who.isEmpty ? Icon(Icons.check_circle, color: brand) : null, tap: () => Navigator.pop(c, '')),
+                ]),
+              ]);
+          if (a != null) set([if (a.isNotEmpty) a]);
+        },
+        child: Semantics(
+          button: true, label: '${tr('Who does it?')} ${l.isEmpty ? (everyone ? tr('Everyone') : tr('Not decided')) : [for (final p in l) p.s('name')].join(', ')}',
+          child: SizedBox(width: 44, height: 48, child: Center(child: l.length > 1 ? Dot('${l.length}', tint, size: 30) : l.isEmpty && !everyone ? Icon(Icons.person_add_alt, size: 25, color: soft) : Dot.of(l.firstOrNull, size: 30))),
+        ),
+      ),
+    );
+  }
 }
 
 class Hint extends StatelessWidget {

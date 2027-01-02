@@ -84,7 +84,6 @@ class WhoPage extends Screen {
         const SizedBox(height: 6),
         Text(tr('Who is using it?'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 14),
-        const UpdateLine(),
         ...whoButtons(context),
       ]);
 }

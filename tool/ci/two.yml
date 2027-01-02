@@ -18,6 +18,8 @@ jobs:
           sed -i 's/usesCleartextTraffic="false"/usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
           flutter build apk --release --target-platform android-x64 --dart-define=KJT_TRY_SYNC=http://10.0.2.2:8077/ > out/build.txt 2>&1 || { tail -40 out/build.txt; exit 1; }
           cp build/app/outputs/flutter-apk/app-release.apk e.apk; cp platform/try/mum_test.dart test/mum_test.dart
+          df -h / | tail -1 > out/disk.txt; rm -rf build ~/.gradle; sudo rm -rf $ANDROID_HOME/ndk /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift; df -h / | tail -1 >> out/disk.txt
+          flutter test test/mum_test.dart > /dev/null 2>&1 || true
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           cat > try.sh <<'S'
           APP=today.knowingjesus.family_agenda
@@ -34,7 +36,7 @@ jobs:
           mum join "$CODE"; sleep 15; pic 1-joined; press Allow; pic 2-allowed; bell "after joining, must be empty"
           adb shell dumpsys jobscheduler | grep -A12 "$APP/.News" | head -16 > out/job.txt; say "job planned: $(grep -c News out/job.txt)"
           T=$(date +%s); mum plan Dentist; S=$(date +%s); for i in $(seq 1 20); do ui; grep -q "Dentist" u.xml && break; done; say "seen on the open phone after $(( $(date +%s) - S )) s"; pic 3-open
-          sleep 8; press "+ Event"; ui; P=$(python3 -c "import re;s=open('u.xml').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Library; adb shell input keyevent 4; sleep 2; press Save; sleep 3; mum look; 
+          sleep 8; press "Add"; press "Appointment or outing"; ui; P=$(python3 -c "import re;s=open('u.xml').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); adb shell input tap $P; sleep 2; adb shell input text Library; adb shell input keyevent 4; sleep 2; press Save; sleep 3; mum look; 
           adb shell input keyevent 3; sleep 6; mum plan Optician; job; bell "app behind others: Optician"
           adb shell am kill $APP; sleep 3; say "process after closing: $(adb shell pidof $APP)"; mum much Concert; job; say "process during the look: $(adb shell pidof $APP)"; bell "app closed: Concert, shop, meat, nuts, own things"
           adb shell am kill $APP; adb shell input keyevent 223; sleep 2; mum plan Swimming; job; bell "app closed and phone locked: no names"; adb shell input keyevent 224; adb shell input keyevent 82; sleep 2

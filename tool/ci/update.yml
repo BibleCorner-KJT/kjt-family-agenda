@@ -2,7 +2,7 @@
 name: Update check
 on: { push: { branches: [update-check] } }
 permissions: { contents: write }
-env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/8972698897735fa207ac8ff237c4510c39a8572b' }
+env: { OLD: 'https://raw.githubusercontent.com/BibleCorner-KJT/kjt-family-agenda/b0d75cbce448c16647a3d26828a21fc0e50a2392' }
 jobs:
   phone:
     runs-on: ubuntu-24.04
