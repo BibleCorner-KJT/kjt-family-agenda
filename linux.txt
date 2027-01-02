@@ -1,0 +1,64 @@
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.Flatpak' requested by ':1.0' (uid=1001 pid=7183 comm="flatpak run today.knowingjesus.FamilyAgenda" label="flatpak (unconfined)")
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.Flatpak'
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.portal.Documents' requested by ':1.0' (uid=1001 pid=7183 comm="flatpak run today.knowingjesus.FamilyAgenda" label="flatpak (unconfined)")
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=7199 comm="/usr/libexec/xdg-document-portal" label="unconfined")
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.portal.Documents'
+Ignoring invalid max threads value 4294967295 > max (100000).
+
+(today.knowingjesus.FamilyAgenda:2): atspi-WARNING **: 13:47:20.560: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: org.freedesktop.DBus.Error.ServiceUnknown
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=1001 pid=7217 comm="xdg-dbus-proxy --args=41" label="flatpak (unconfined)")
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.567: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.567: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.6' (uid=1001 pid=7228 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+
+(xdg-desktop-portal-gtk:7234): dbind-WARNING **: 13:47:20.784: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.799: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.799: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.799: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.799: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.799: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.800: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.800: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.800: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.801: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.801: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][00213.645385] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][00213.645430] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.802: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.803: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.803: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:7228): xdg-desktop-portal-WARNING **: 13:47:20.803: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.portal.Desktop'
+
+(today.knowingjesus.FamilyAgenda:2): Atk-CRITICAL **: 13:47:20.861: atk_socket_embed: assertion 'plug_id != NULL' failed
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(126)] Using the Impeller rendering backend (OpenGLESSDF).
+dbus-daemon[7182]: [session uid=1001 pid=7182] Activating service name='org.freedesktop.portal.Flatpak' requested by ':1.10' (uid=1001 pid=7217 comm="xdg-dbus-proxy --args=41" label="flatpak (unconfined)")
+dbus-daemon[7182]: [session uid=1001 pid=7182] Successfully activated service 'org.freedesktop.portal.Flatpak'
+/home/runner/.var/app/today.knowingjesus.FamilyAgenda/data:
+total 12
+drwxr-xr-x 3 runner runner 4096 Jan  2 13:47 .
+drwxr-xr-x 7 runner runner 4096 Jan  2 13:47 ..
+drwx------ 2 runner runner 4096 Jan  2 13:47 today.knowingjesus.FamilyAgenda
+
+/home/runner/.var/app/today.knowingjesus.FamilyAgenda/data/today.knowingjesus.FamilyAgenda:
+total 8
+drwx------ 2 runner runner 4096 Jan  2 13:47 .
+drwxr-xr-x 3 runner runner 4096 Jan  2 13:47 ..

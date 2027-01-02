@@ -1,0 +1,43 @@
+press Join my family at 540 1269
+press Start our family at 540 1043
+press Mother at 792 540
+field at 540 821
+press With Orthodox at 540 1096
+press Begin at 540 1296
+press Add a child at 540 1878
+field at 540 913
+press Save at 540 1301
+press Done at 540 2065
+press Understood at 540 2065
+press Home at 540 2101
+press See all at 929 415
+press Chicken and poultry at 540 1635
+press Boneless chicken at 367 1949
+press Done, 1 at 540 2076
+press Kids at 885 2101
+press Luke at 540 594
+press Back at 77 219
+press Agenda at 194 2101
+press Print at 734 219
+press Settings at 998 219
+press Share with other phones at 540 1251
+press Month at 860 411
+press Sunday 3 January at 949 807
+press Add at 951 1875
+press Appointment or outing at 540 1267
+field at 540 430
+press Every week at 435 1255
+press More at 540 1823
+press 15 minutes before at 665 1731
+press Allow at 540 1246
+press Save at 540 2081
+press Who is using it? at 866 219
+press Luke at 540 1817
+press 2 at 540 1465
+press 5 at 540 1663
+press 8 at 540 1861
+press 0 at 540 2059
+press 2 at 540 1465
+press 5 at 540 1663
+press 8 at 540 1861
+press 0 at 540 2059
